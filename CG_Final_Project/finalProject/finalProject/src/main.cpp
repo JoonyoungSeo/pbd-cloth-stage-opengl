@@ -1,6 +1,10 @@
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
 
+#include <imgui.h>
+#include <backends/imgui_impl_glfw.h>
+#include <backends/imgui_impl_opengl3.h>
+
 #include "core/Camera.h"
 #include "core/Shader.h"
 #include "rendering/ClothRenderer.h"
@@ -33,10 +37,22 @@ void framebufferSizeCallback(GLFWwindow*, int width, int height)
     glViewport(0, 0, width, height);
 }
 
-void mouseCallback(GLFWwindow*, double xPos, double yPos)
+void mouseCallback(GLFWwindow* window, double xPos, double yPos)
 {
     const float currentX = static_cast<float>(xPos);
     const float currentY = static_cast<float>(yPos);
+
+    const ImGuiIO* io = ImGui::GetCurrentContext() != nullptr ? &ImGui::GetIO() : nullptr;
+    const bool cameraMouseActive =
+        glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_RIGHT) == GLFW_PRESS &&
+        (io == nullptr || !io->WantCaptureMouse);
+
+    if (!cameraMouseActive) {
+        gFirstMouse = true;
+        gLastX = currentX;
+        gLastY = currentY;
+        return;
+    }
 
     if (gFirstMouse) {
         gLastX = currentX;
@@ -54,6 +70,11 @@ void mouseCallback(GLFWwindow*, double xPos, double yPos)
 
 void scrollCallback(GLFWwindow*, double, double yOffset)
 {
+    const ImGuiIO* io = ImGui::GetCurrentContext() != nullptr ? &ImGui::GetIO() : nullptr;
+    if (io != nullptr && io->WantCaptureMouse) {
+        return;
+    }
+
     gCamera.processMouseScroll(static_cast<float>(yOffset));
 }
 
@@ -62,6 +83,12 @@ void processInput(GLFWwindow* window)
     if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS) {
         glfwSetWindowShouldClose(window, true);
     }
+
+    const ImGuiIO* io = ImGui::GetCurrentContext() != nullptr ? &ImGui::GetIO() : nullptr;
+    if (io != nullptr && io->WantCaptureKeyboard) {
+        return;
+    }
+
     if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS) {
         gCamera.processKeyboard(CameraMovement::Forward, gDeltaTime);
     }
@@ -107,7 +134,7 @@ int main()
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 
-    GLFWwindow* window = glfwCreateWindow(kInitialWidth, kInitialHeight, "PBD Cloth Stage - Step 2.3", nullptr, nullptr);
+    GLFWwindow* window = glfwCreateWindow(kInitialWidth, kInitialHeight, "PBD Cloth Stage - Step 2.4", nullptr, nullptr);
     if (window == nullptr) {
         std::cerr << "Failed to create GLFW window.\n";
         glfwTerminate();
@@ -131,17 +158,82 @@ int main()
     glEnable(GL_DEPTH_TEST);
     glDisable(GL_CULL_FACE);
 
+    bool imguiInitialized = false;
+    auto shutdownImGui = [&imguiInitialized]() {
+        if (!imguiInitialized) {
+            return;
+        }
+        ImGui_ImplOpenGL3_Shutdown();
+        ImGui_ImplGlfw_Shutdown();
+        ImGui::DestroyContext();
+        imguiInitialized = false;
+    };
+
+    IMGUI_CHECKVERSION();
+    ImGui::CreateContext();
+    imguiInitialized = true;
+    ImGuiIO& io = ImGui::GetIO();
+    io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
+    ImGui::StyleColorsDark();
+
+    if (!ImGui_ImplGlfw_InitForOpenGL(window, true) || !ImGui_ImplOpenGL3_Init("#version 330")) {
+        std::cerr << "Failed to initialize Dear ImGui.\n";
+        shutdownImGui();
+        glfwDestroyWindow(window);
+        glfwTerminate();
+        return -1;
+    }
+
     try {
         Shader clothShader(findShaderPath("cloth.vert"), findShaderPath("cloth.frag"));
         Cloth cloth(4.0f, 2.5f, 32, 20);
         ClothRenderer clothRenderer(cloth);
+        int solverIterations = cloth.solverIterations();
+        float damping = cloth.damping();
+        float windStrength = cloth.windStrength();
+        bool floorCollisionEnabled = cloth.floorCollisionEnabled();
+        bool sphereCollisionEnabled = cloth.sphereCollisionEnabled();
 
         while (!glfwWindowShouldClose(window)) {
             const float currentFrame = static_cast<float>(glfwGetTime());
             gDeltaTime = currentFrame - gLastFrame;
             gLastFrame = currentFrame;
 
+            const bool cameraMouseActive =
+                glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_RIGHT) == GLFW_PRESS &&
+                !ImGui::GetIO().WantCaptureMouse;
+            glfwSetInputMode(window, GLFW_CURSOR, cameraMouseActive ? GLFW_CURSOR_DISABLED : GLFW_CURSOR_NORMAL);
+            if (!cameraMouseActive) {
+                gFirstMouse = true;
+            }
+
             processInput(window);
+
+            ImGui_ImplOpenGL3_NewFrame();
+            ImGui_ImplGlfw_NewFrame();
+            ImGui::NewFrame();
+
+            ImGui::Begin("PBD Cloth Controls");
+            ImGui::Text("Simulation");
+            ImGui::SliderInt("Solver Iterations", &solverIterations, 1, 32);
+            ImGui::SliderFloat("Damping", &damping, 0.950f, 0.999f, "%.3f");
+            ImGui::SliderFloat("Wind Strength", &windStrength, 0.0f, 8.0f, "%.2f");
+            ImGui::Separator();
+            ImGui::Text("Collision");
+            ImGui::Checkbox("Floor Collision", &floorCollisionEnabled);
+            ImGui::Checkbox("Sphere Collision", &sphereCollisionEnabled);
+            ImGui::Separator();
+            ImGui::Text("Particles: %zu", cloth.particles().size());
+            ImGui::Text("Triangles: %zu", cloth.indices().size() / 3);
+            ImGui::Text("FPS: %.1f", ImGui::GetIO().Framerate);
+            ImGui::Text("Hold right mouse button to rotate camera");
+            ImGui::End();
+
+            cloth.setSolverIterations(solverIterations);
+            cloth.setDamping(damping);
+            cloth.setWindStrength(windStrength);
+            cloth.setFloorCollisionEnabled(floorCollisionEnabled);
+            cloth.setSphereCollisionEnabled(sphereCollisionEnabled);
 
             const float simulationDt = std::clamp(gDeltaTime, 0.0f, kMaxSimulationStep);
             cloth.step(simulationDt);
@@ -173,16 +265,21 @@ int main()
 
             clothRenderer.draw();
 
+            ImGui::Render();
+            ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
+
             glfwSwapBuffers(window);
             glfwPollEvents();
         }
     } catch (const std::exception& ex) {
         std::cerr << ex.what() << '\n';
+        shutdownImGui();
         glfwDestroyWindow(window);
         glfwTerminate();
         return -1;
     }
 
+    shutdownImGui();
     glfwDestroyWindow(window);
     glfwTerminate();
     return 0;

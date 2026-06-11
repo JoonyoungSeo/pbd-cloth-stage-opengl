@@ -2,12 +2,12 @@
 
 ## 현재 단계
 
-Step 2.3 구현 상태입니다.
+Step 2.4 구현 상태입니다.
 
 - Visual Studio C++ OpenGL 프로젝트 확장
 - GLFW/GLAD 초기화
-- WASD, mouse, scroll 기반 camera
-- 정적 subdivided cloth grid mesh 생성
+- WASD, 우클릭 마우스 드래그, scroll 기반 camera
+- subdivided cloth grid mesh 생성
 - VAO/VBO/EBO 기반 cloth 렌더링
 - vertex/fragment shader 분리
 - CPU 기반 PBD 기본 루프 연결
@@ -16,15 +16,16 @@ Step 2.3 구현 상태입니다.
 - structural distance constraints
 - shear distance constraints
 - bending distance constraints
-- 파라미터 스윕 기반 기본값 튜닝
-- normal 노출도와 시간 기반 gust를 사용하는 wind force
+- 파라미터 스윕 기반 기본값 선정
+- 시간 기반 gust를 사용하는 wind force
 - floor collision
 - sphere collision
 - 매 프레임 normal 재계산과 VBO 업데이트
+- Dear ImGui 기반 실시간 파라미터 UI
 
-아직 반투명 렌더링, 무대 조명 효과는 구현하지 않았습니다.
+아직 반투명 렌더링, depth write 비교, 림라이트, 무대 조명 효과는 구현하지 않았습니다.
 
-현재 튜닝 기본값:
+## 현재 기본값
 
 - solver iterations: `12`
 - damping: `0.990`
@@ -37,7 +38,12 @@ Step 2.3 구현 상태입니다.
 - sphere center: `(0.0, -0.35, -1.35)`
 - sphere radius: `0.55`
 
-튜닝 근거는 `docs/step2_1_parameter_tuning_report.md`에 정리했습니다.
+파라미터 선정 근거는 다음 문서에 정리했습니다.
+
+- `docs/step2_1_parameter_tuning_report.md`
+- `docs/step2_2_wind_force_report.md`
+- `docs/step2_3_collision_report.md`
+- `docs/step2_4_imgui_controls_report.md`
 
 ## 빌드
 
@@ -58,12 +64,21 @@ PowerShell에서 빌드할 경우:
 ## 조작
 
 - `W/A/S/D`: camera 이동
-- mouse: 시점 회전
+- 오른쪽 마우스 버튼 드래그: camera 회전
 - scroll: zoom
 - `ESC`: 종료
 
+ImGui 패널에서 다음 값을 실시간으로 조절할 수 있습니다.
+
+- solver iterations
+- damping
+- wind strength
+- floor collision on/off
+- sphere collision on/off
+
 ## 다음 TODO
 
-1. solver iteration, damping, wind strength를 ImGui 파라미터로 노출.
-2. alpha blending 기반 transparent cloth material 추가.
-3. depth write on/off, rim light on/off 비교 모드 추가.
+1. alpha blending 기반 transparent cloth material 추가
+2. opaque/transparent mode UI 추가
+3. depth write on/off 비교 UI 추가
+4. rim light shader 및 on/off UI 추가

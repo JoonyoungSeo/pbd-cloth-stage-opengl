@@ -34,10 +34,37 @@
     <Filter Include="셰이더">
       <UniqueIdentifier>{76b95ace-99e0-4caa-9444-4174193e3f0f}</UniqueIdentifier>
     </Filter>
+    <Filter Include="외부 라이브러리">
+      <UniqueIdentifier>{33a5a3f2-3a71-4d1a-a0a4-6cb60403b3e3}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="외부 라이브러리\imgui">
+      <UniqueIdentifier>{564b47a5-a1fb-4464-8d1f-4125985b37a3}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="외부 라이브러리\imgui\backends">
+      <UniqueIdentifier>{1e0b99f7-4748-4cae-83fc-aa446b6d2d07}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="glad.c">
       <Filter>소스 파일</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\external\imgui\imgui.cpp">
+      <Filter>외부 라이브러리\imgui</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\external\imgui\imgui_draw.cpp">
+      <Filter>외부 라이브러리\imgui</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\external\imgui\imgui_tables.cpp">
+      <Filter>외부 라이브러리\imgui</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\external\imgui\imgui_widgets.cpp">
+      <Filter>외부 라이브러리\imgui</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\external\imgui\backends\imgui_impl_glfw.cpp">
+      <Filter>외부 라이브러리\imgui\backends</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\external\imgui\backends\imgui_impl_opengl3.cpp">
+      <Filter>외부 라이브러리\imgui\backends</Filter>
     </ClCompile>
     <ClCompile Include="src\main.cpp">
       <Filter>소스 파일</Filter>
@@ -56,6 +83,21 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="..\..\..\external\imgui\imgui.h">
+      <Filter>외부 라이브러리\imgui</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\..\external\imgui\imconfig.h">
+      <Filter>외부 라이브러리\imgui</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\..\external\imgui\imgui_internal.h">
+      <Filter>외부 라이브러리\imgui</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\..\external\imgui\backends\imgui_impl_glfw.h">
+      <Filter>외부 라이브러리\imgui\backends</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\..\external\imgui\backends\imgui_impl_opengl3.h">
+      <Filter>외부 라이브러리\imgui\backends</Filter>
+    </ClInclude>
     <ClInclude Include="src\core\Camera.h">
       <Filter>헤더 파일\core</Filter>
     </ClInclude>

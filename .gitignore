@@ -34,6 +34,22 @@ external/glm/test/
 external/glm/manual.md
 external/glm/readme.md
 
+# Vendored Dear ImGui: keep core sources, backends, headers, and license.
+external/imgui/.github/
+external/imgui/.editorconfig
+external/imgui/.gitattributes
+external/imgui/.gitignore
+external/imgui/docs/
+external/imgui/examples/
+external/imgui/misc/
+external/imgui/imgui_demo.cpp
+external/imgui/backends/*
+!external/imgui/backends/imgui_impl_glfw.cpp
+!external/imgui/backends/imgui_impl_glfw.h
+!external/imgui/backends/imgui_impl_opengl3.cpp
+!external/imgui/backends/imgui_impl_opengl3.h
+!external/imgui/backends/imgui_impl_opengl3_loader.h
+
 # OS/editor noise
 Thumbs.db
 .DS_Store
