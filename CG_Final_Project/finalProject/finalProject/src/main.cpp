@@ -136,7 +136,7 @@ int main()
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 
-    GLFWwindow* window = glfwCreateWindow(kInitialWidth, kInitialHeight, "PBD Cloth Stage - Step 3.2", nullptr, nullptr);
+    GLFWwindow* window = glfwCreateWindow(kInitialWidth, kInitialHeight, "PBD Cloth Stage - Step 3.3", nullptr, nullptr);
     if (window == nullptr) {
         std::cerr << "Failed to create GLFW window.\n";
         glfwTerminate();
@@ -190,6 +190,7 @@ int main()
         Shader clothShader(findShaderPath("cloth.vert"), findShaderPath("cloth.frag"));
         Shader stageShader(findShaderPath("stage.vert"), findShaderPath("stage.frag"));
         Shader emissiveShader(findShaderPath("emissive.vert"), findShaderPath("emissive.frag"));
+        Shader lightConeShader(findShaderPath("light_cone.vert"), findShaderPath("light_cone.frag"));
         Cloth cloth(4.0f, 2.5f, 32, 20);
         ClothRenderer clothRenderer(cloth);
         StageRenderer stageRenderer;
@@ -207,6 +208,9 @@ int main()
         bool spotlightEnabled = true;
         float spotlightIntensity = 4.2f;
         float emissionIntensity = 1.35f;
+        bool lightConeEnabled = true;
+        float lightConeAlpha = 0.16f;
+        float lightConeIntensity = 1.15f;
 
         while (!glfwWindowShouldClose(window)) {
             const float currentFrame = static_cast<float>(glfwGetTime());
@@ -249,6 +253,9 @@ int main()
             ImGui::Checkbox("Spotlight", &spotlightEnabled);
             ImGui::SliderFloat("Spot Intensity", &spotlightIntensity, 0.0f, 10.0f, "%.2f");
             ImGui::SliderFloat("Line Emission", &emissionIntensity, 0.0f, 3.0f, "%.2f");
+            ImGui::Checkbox("Light Cone", &lightConeEnabled);
+            ImGui::SliderFloat("Cone Alpha", &lightConeAlpha, 0.0f, 0.45f, "%.2f");
+            ImGui::SliderFloat("Cone Intensity", &lightConeIntensity, 0.0f, 3.0f, "%.2f");
             ImGui::Separator();
             ImGui::Text("Particles: %zu", cloth.particles().size());
             ImGui::Text("Triangles: %zu", cloth.indices().size() / 3);
@@ -304,6 +311,22 @@ int main()
             emissiveShader.setMat4("uProjection", projection);
             emissiveShader.setFloat("uEmissionIntensity", emissionIntensity);
             stageRenderer.drawLightStrips();
+
+            if (lightConeEnabled) {
+                lightConeShader.use();
+                lightConeShader.setMat4("uModel", model);
+                lightConeShader.setMat4("uView", view);
+                lightConeShader.setMat4("uProjection", projection);
+                lightConeShader.setFloat("uConeAlpha", lightConeAlpha);
+                lightConeShader.setFloat("uConeIntensity", lightConeIntensity);
+
+                glEnable(GL_BLEND);
+                glBlendFunc(GL_SRC_ALPHA, GL_ONE);
+                glDepthMask(GL_FALSE);
+                stageRenderer.drawLightCone();
+                glDepthMask(GL_TRUE);
+                glDisable(GL_BLEND);
+            }
 
             clothShader.use();
             clothShader.setMat4("uModel", model);

@@ -142,5 +142,11 @@
     <None Include="src\shaders\emissive.frag">
       <Filter>셰이더</Filter>
     </None>
+    <None Include="src\shaders\light_cone.vert">
+      <Filter>셰이더</Filter>
+    </None>
+    <None Include="src\shaders\light_cone.frag">
+      <Filter>셰이더</Filter>
+    </None>
   </ItemGroup>
 </Project>

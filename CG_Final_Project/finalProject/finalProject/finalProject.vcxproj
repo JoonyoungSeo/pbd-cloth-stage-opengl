@@ -200,6 +200,8 @@
     <None Include="src\shaders\cloth.vert" />
     <None Include="src\shaders\emissive.frag" />
     <None Include="src\shaders\emissive.vert" />
+    <None Include="src\shaders\light_cone.frag" />
+    <None Include="src\shaders\light_cone.vert" />
     <None Include="src\shaders\stage.frag" />
     <None Include="src\shaders\stage.vert" />
   </ItemGroup>

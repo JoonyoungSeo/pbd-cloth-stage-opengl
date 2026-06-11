@@ -2,7 +2,7 @@
 
 ## 현재 단계
 
-Step 3.2 구현 상태입니다.
+Step 3.3 구현 상태입니다.
 
 - Visual Studio C++ OpenGL 프로젝트 확장
 - GLFW/GLAD 초기화
@@ -29,8 +29,10 @@ Step 3.2 구현 상태입니다.
 - stage floor mesh
 - spotlight 기반 floor lighting
 - emissive floor line/light strip
+- transparent cone mesh 기반 fake volumetric light cone
+- additive blending 기반 light cone 렌더링
 
-아직 fake volumetric light cone은 구현하지 않았습니다.
+다음 단계에서는 최종 비교 프리셋과 발표용 실험 체크리스트를 정리합니다.
 
 ## 현재 기본값
 
@@ -53,6 +55,9 @@ Step 3.2 구현 상태입니다.
 - spotlight: `on`
 - spotlight intensity: `4.2`
 - emissive line intensity: `1.35`
+- light cone: `on`
+- cone alpha: `0.16`
+- cone intensity: `1.15`
 
 파라미터 선정 근거는 다음 문서에 정리했습니다.
 
@@ -62,6 +67,7 @@ Step 3.2 구현 상태입니다.
 - `docs/step2_4_imgui_controls_report.md`
 - `docs/step3_1_transparency_rim_report.md`
 - `docs/step3_2_stage_lighting_report.md`
+- `docs/step3_3_fake_volumetric_cone_report.md`
 
 ## 빌드
 
@@ -101,10 +107,12 @@ ImGui 패널에서 다음 값을 실시간으로 조절할 수 있습니다.
 - spotlight on/off
 - spotlight intensity
 - emissive line intensity
+- light cone on/off
+- cone alpha/intensity
 
 ## 다음 TODO
 
-1. fake volumetric light cone mesh와 additive blending 추가
-2. light cone on/off 및 intensity UI 추가
-3. 최종 비교 프리셋 정리
-4. 추가 제안 사항 문서 작성
+1. 최종 비교 프리셋 정리
+2. 발표용 실험 체크리스트 문서 작성
+3. 추가 제안 사항 문서 작성
+4. 최종 Claude 리뷰와 승인 확인

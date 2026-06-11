@@ -1,6 +1,7 @@
 #include "StageRenderer.h"
 
 #include <cstddef>
+#include <cmath>
 #include <utility>
 
 namespace {
@@ -33,6 +34,7 @@ StageRenderer::StageRenderer()
 {
     buildFloor();
     buildLightStrips();
+    buildLightCone();
 }
 
 StageRenderer::~StageRenderer()
@@ -48,7 +50,11 @@ StageRenderer::StageRenderer(StageRenderer&& other) noexcept
       stripVao_(std::exchange(other.stripVao_, 0)),
       stripVbo_(std::exchange(other.stripVbo_, 0)),
       stripEbo_(std::exchange(other.stripEbo_, 0)),
-      stripIndexCount_(std::exchange(other.stripIndexCount_, 0))
+      stripIndexCount_(std::exchange(other.stripIndexCount_, 0)),
+      coneVao_(std::exchange(other.coneVao_, 0)),
+      coneVbo_(std::exchange(other.coneVbo_, 0)),
+      coneEbo_(std::exchange(other.coneEbo_, 0)),
+      coneIndexCount_(std::exchange(other.coneIndexCount_, 0))
 {
 }
 
@@ -64,6 +70,10 @@ StageRenderer& StageRenderer::operator=(StageRenderer&& other) noexcept
         stripVbo_ = std::exchange(other.stripVbo_, 0);
         stripEbo_ = std::exchange(other.stripEbo_, 0);
         stripIndexCount_ = std::exchange(other.stripIndexCount_, 0);
+        coneVao_ = std::exchange(other.coneVao_, 0);
+        coneVbo_ = std::exchange(other.coneVbo_, 0);
+        coneEbo_ = std::exchange(other.coneEbo_, 0);
+        coneIndexCount_ = std::exchange(other.coneIndexCount_, 0);
     }
     return *this;
 }
@@ -96,6 +106,35 @@ void StageRenderer::buildLightStrips()
     addStrip(vertices, indices, glm::vec3(0.0f, y, 0.95f), 4.4f, 0.050f, glm::vec3(0.55f, 0.94f, 1.00f));
 
     uploadMesh(stripVao_, stripVbo_, stripEbo_, stripIndexCount_, vertices, indices);
+}
+
+void StageRenderer::buildLightCone()
+{
+    std::vector<StageVertex> vertices;
+    std::vector<uint32_t> indices;
+    constexpr int segments = 40;
+    constexpr float twoPi = 6.28318530718f;
+
+    const glm::vec3 apex(-1.8f, 3.2f, 2.8f);
+    const glm::vec3 baseCenter(0.0f, -1.02f, -0.8f);
+    const glm::vec3 normal(0.0f, 1.0f, 0.0f);
+    const glm::vec3 color(0.55f, 0.78f, 1.0f);
+    const float radius = 1.55f;
+
+    vertices.push_back({apex, normal, color});
+    for (int i = 0; i < segments; ++i) {
+        const float angle = (static_cast<float>(i) / static_cast<float>(segments)) * twoPi;
+        const glm::vec3 offset(std::cos(angle) * radius, 0.0f, std::sin(angle) * radius);
+        vertices.push_back({baseCenter + offset, normal, color});
+    }
+
+    for (int i = 0; i < segments; ++i) {
+        const uint32_t current = static_cast<uint32_t>(i + 1);
+        const uint32_t next = static_cast<uint32_t>(((i + 1) % segments) + 1);
+        indices.insert(indices.end(), {0u, current, next});
+    }
+
+    uploadMesh(coneVao_, coneVbo_, coneEbo_, coneIndexCount_, vertices, indices);
 }
 
 void StageRenderer::uploadMesh(
@@ -160,6 +199,19 @@ void StageRenderer::uploadMesh(
 
 void StageRenderer::release()
 {
+    if (coneEbo_ != 0) {
+        glDeleteBuffers(1, &coneEbo_);
+        coneEbo_ = 0;
+    }
+    if (coneVbo_ != 0) {
+        glDeleteBuffers(1, &coneVbo_);
+        coneVbo_ = 0;
+    }
+    if (coneVao_ != 0) {
+        glDeleteVertexArrays(1, &coneVao_);
+        coneVao_ = 0;
+    }
+
     if (stripEbo_ != 0) {
         glDeleteBuffers(1, &stripEbo_);
         stripEbo_ = 0;
@@ -188,6 +240,7 @@ void StageRenderer::release()
 
     floorIndexCount_ = 0;
     stripIndexCount_ = 0;
+    coneIndexCount_ = 0;
 }
 
 void StageRenderer::drawFloor() const
@@ -201,5 +254,12 @@ void StageRenderer::drawLightStrips() const
 {
     glBindVertexArray(stripVao_);
     glDrawElements(GL_TRIANGLES, stripIndexCount_, GL_UNSIGNED_INT, nullptr);
+    glBindVertexArray(0);
+}
+
+void StageRenderer::drawLightCone() const
+{
+    glBindVertexArray(coneVao_);
+    glDrawElements(GL_TRIANGLES, coneIndexCount_, GL_UNSIGNED_INT, nullptr);
     glBindVertexArray(0);
 }

@@ -25,10 +25,12 @@ public:
 
     void drawFloor() const;
     void drawLightStrips() const;
+    void drawLightCone() const;
 
 private:
     void buildFloor();
     void buildLightStrips();
+    void buildLightCone();
     void uploadMesh(
         GLuint& vao,
         GLuint& vbo,
@@ -47,4 +49,9 @@ private:
     GLuint stripVbo_ = 0;
     GLuint stripEbo_ = 0;
     GLsizei stripIndexCount_ = 0;
+
+    GLuint coneVao_ = 0;
+    GLuint coneVbo_ = 0;
+    GLuint coneEbo_ = 0;
+    GLsizei coneIndexCount_ = 0;
 };
