@@ -38,6 +38,7 @@ void Cloth::step(float dt)
     applyForces(dt);
     predictPositions(dt);
     solveConstraints();
+    solveCollisions();
     updateVelocities(dt);
     syncVerticesFromParticles();
     recalculateNormals();
@@ -65,6 +66,16 @@ void Cloth::setWindDirection(const glm::vec3& direction)
     }
 
     windDirection_ = glm::normalize(direction);
+}
+
+void Cloth::setFloorCollisionEnabled(bool enabled)
+{
+    floorCollisionEnabled_ = enabled;
+}
+
+void Cloth::setSphereCollisionEnabled(bool enabled)
+{
+    sphereCollisionEnabled_ = enabled;
 }
 
 void Cloth::buildGrid(float width, float height)
@@ -269,6 +280,50 @@ void Cloth::solveConstraintGroup(const std::vector<DistanceConstraint>& constrai
         particleA.position += weightA * correction;
         particleB.position -= weightB * correction;
     }
+}
+
+void Cloth::solveCollisions()
+{
+    for (Particle& particle : particles_) {
+        if (particle.pinned()) {
+            continue;
+        }
+
+        if (floorCollisionEnabled_) {
+            solveFloorCollision(particle);
+        }
+        if (sphereCollisionEnabled_) {
+            solveSphereCollision(particle);
+        }
+    }
+}
+
+void Cloth::solveFloorCollision(Particle& particle) const
+{
+    const float minimumHeight = floorHeight_ + collisionOffset_;
+    if (particle.position.y < minimumHeight) {
+        particle.position.y = minimumHeight;
+    }
+}
+
+void Cloth::solveSphereCollision(Particle& particle) const
+{
+    const glm::vec3 offset = particle.position - sphereCenter_;
+    const float distanceSquared = glm::dot(offset, offset);
+    const float minimumDistance = sphereRadius_ + collisionOffset_;
+    const float minimumDistanceSquared = minimumDistance * minimumDistance;
+
+    if (distanceSquared >= minimumDistanceSquared) {
+        return;
+    }
+
+    if (distanceSquared <= kPositionEpsilon) {
+        particle.position = sphereCenter_ + glm::vec3(0.0f, minimumDistance, 0.0f);
+        return;
+    }
+
+    const glm::vec3 direction = offset / std::sqrt(distanceSquared);
+    particle.position = sphereCenter_ + direction * minimumDistance;
 }
 
 void Cloth::updateVelocities(float dt)

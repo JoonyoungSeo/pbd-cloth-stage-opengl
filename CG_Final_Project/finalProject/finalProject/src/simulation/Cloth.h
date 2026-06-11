@@ -22,6 +22,8 @@ public:
     void setDamping(float damping);
     void setWindStrength(float strength);
     void setWindDirection(const glm::vec3& direction);
+    void setFloorCollisionEnabled(bool enabled);
+    void setSphereCollisionEnabled(bool enabled);
 
     const std::vector<ClothVertex>& vertices() const { return vertices_; }
     const std::vector<uint32_t>& indices() const { return indices_; }
@@ -33,6 +35,11 @@ public:
     float damping() const { return damping_; }
     float windStrength() const { return windStrength_; }
     glm::vec3 windDirection() const { return windDirection_; }
+    bool floorCollisionEnabled() const { return floorCollisionEnabled_; }
+    bool sphereCollisionEnabled() const { return sphereCollisionEnabled_; }
+    float floorHeight() const { return floorHeight_; }
+    glm::vec3 sphereCenter() const { return sphereCenter_; }
+    float sphereRadius() const { return sphereRadius_; }
 
 private:
     void buildGrid(float width, float height);
@@ -46,6 +53,9 @@ private:
     void predictPositions(float dt);
     void solveConstraints();
     void solveConstraintGroup(const std::vector<DistanceConstraint>& constraints, float stiffness);
+    void solveCollisions();
+    void solveFloorCollision(Particle& particle) const;
+    void solveSphereCollision(Particle& particle) const;
     void updateVelocities(float dt);
     void syncVerticesFromParticles();
     void recalculateNormals();
@@ -63,6 +73,12 @@ private:
     glm::vec3 windDirection_ = glm::normalize(glm::vec3(0.65f, 0.12f, 0.75f));
     float windStrength_ = 2.4f;
     float elapsedTime_ = 0.0f;
+    bool floorCollisionEnabled_ = true;
+    bool sphereCollisionEnabled_ = true;
+    float floorHeight_ = -1.05f;
+    glm::vec3 sphereCenter_ = glm::vec3(0.0f, -0.35f, -1.35f);
+    float sphereRadius_ = 0.55f;
+    float collisionOffset_ = 0.015f;
 
     std::vector<Particle> particles_;
     std::vector<DistanceConstraint> structuralConstraints_;

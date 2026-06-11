@@ -2,7 +2,7 @@
 
 ## 현재 단계
 
-Step 2.2 구현 상태입니다.
+Step 2.3 구현 상태입니다.
 
 - Visual Studio C++ OpenGL 프로젝트 확장
 - GLFW/GLAD 초기화
@@ -18,9 +18,11 @@ Step 2.2 구현 상태입니다.
 - bending distance constraints
 - 파라미터 스윕 기반 기본값 튜닝
 - normal 노출도와 시간 기반 gust를 사용하는 wind force
+- floor collision
+- sphere collision
 - 매 프레임 normal 재계산과 VBO 업데이트
 
-아직 collision, 반투명 렌더링, 무대 조명 효과는 구현하지 않았습니다.
+아직 반투명 렌더링, 무대 조명 효과는 구현하지 않았습니다.
 
 현재 튜닝 기본값:
 
@@ -31,6 +33,9 @@ Step 2.2 구현 상태입니다.
 - bending stiffness: `0.25`
 - wind direction: `(0.65, 0.12, 0.75)` normalized
 - wind strength: `2.4`
+- floor height: `-1.05`
+- sphere center: `(0.0, -0.35, -1.35)`
+- sphere radius: `0.55`
 
 튜닝 근거는 `docs/step2_1_parameter_tuning_report.md`에 정리했습니다.
 
@@ -59,7 +64,6 @@ PowerShell에서 빌드할 경우:
 
 ## 다음 TODO
 
-1. floor/sphere collision 추가.
-2. solver iteration, damping, wind strength를 ImGui 파라미터로 노출.
-3. alpha blending 기반 transparent cloth material 추가.
-4. depth write on/off, rim light on/off 비교 모드 추가.
+1. solver iteration, damping, wind strength를 ImGui 파라미터로 노출.
+2. alpha blending 기반 transparent cloth material 추가.
+3. depth write on/off, rim light on/off 비교 모드 추가.
