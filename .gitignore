@@ -1,0 +1,39 @@
+# Visual Studio / MSBuild outputs
+.vs/
+.vscode/
+x64/
+Debug/
+Release/
+*.obj
+*.pdb
+*.ilk
+*.idb
+*.ipch
+*.log
+*.tlog/
+*.recipe
+*.user
+
+# Project build outputs
+CG_Final_Project/finalProject/x64/
+CG_Final_Project/finalProject/finalProject/x64/
+
+# GLFW generated build/docs output
+glfw-3.4/build/
+glfw-3.4/docs/html/
+glfw-3.4/docs/
+glfw-3.4/examples/
+glfw-3.4/tests/
+!glfw-3.4/build/src/Debug/glfw3.lib
+!glfw-3.4/build/src/Release/glfw3.lib
+
+# Vendored GLM: keep headers/license/build metadata, skip bulky docs/tests.
+external/glm/.github/
+external/glm/doc/
+external/glm/test/
+external/glm/manual.md
+external/glm/readme.md
+
+# OS/editor noise
+Thumbs.db
+.DS_Store

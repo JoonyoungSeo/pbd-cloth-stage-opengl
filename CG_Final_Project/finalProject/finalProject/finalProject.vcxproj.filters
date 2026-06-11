@@ -1,0 +1,80 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="소스 파일">
+      <UniqueIdentifier>{4FC737F1-C7A5-4376-A066-2A32D752A2FF}</UniqueIdentifier>
+      <Extensions>cpp;c;cc;cxx;c++;cppm;ixx;def;odl;idl;hpj;bat;asm;asmx</Extensions>
+    </Filter>
+    <Filter Include="헤더 파일">
+      <UniqueIdentifier>{93995380-89BD-4b04-88EB-625FBE52EBFB}</UniqueIdentifier>
+      <Extensions>h;hh;hpp;hxx;h++;hm;inl;inc;ipp;xsd</Extensions>
+    </Filter>
+    <Filter Include="리소스 파일">
+      <UniqueIdentifier>{67DA6AB6-F800-4c08-8B7A-83BB121AAD01}</UniqueIdentifier>
+      <Extensions>rc;ico;cur;bmp;dlg;rc2;rct;bin;rgs;gif;jpg;jpeg;jpe;resx;tiff;tif;png;wav;mfcribbon-ms</Extensions>
+    </Filter>
+    <Filter Include="소스 파일\core">
+      <UniqueIdentifier>{d4d7298d-8c1c-4e1a-a48b-76ac886eaa09}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="소스 파일\simulation">
+      <UniqueIdentifier>{8d4c42cc-8e94-45ef-b5c4-08ec3b44771b}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="소스 파일\rendering">
+      <UniqueIdentifier>{a401bd8c-f331-4a78-819c-d28600e35f38}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="헤더 파일\core">
+      <UniqueIdentifier>{6247c620-59d2-47bb-97da-bc138c8e88c6}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="헤더 파일\simulation">
+      <UniqueIdentifier>{a6f504ac-a98f-463b-ae1a-1a2a2d29db42}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="헤더 파일\rendering">
+      <UniqueIdentifier>{aa88c2ff-12d0-4c64-96c1-0c4a5f96b813}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="셰이더">
+      <UniqueIdentifier>{76b95ace-99e0-4caa-9444-4174193e3f0f}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="glad.c">
+      <Filter>소스 파일</Filter>
+    </ClCompile>
+    <ClCompile Include="src\main.cpp">
+      <Filter>소스 파일</Filter>
+    </ClCompile>
+    <ClCompile Include="src\core\Camera.cpp">
+      <Filter>소스 파일\core</Filter>
+    </ClCompile>
+    <ClCompile Include="src\core\Shader.cpp">
+      <Filter>소스 파일\core</Filter>
+    </ClCompile>
+    <ClCompile Include="src\simulation\Cloth.cpp">
+      <Filter>소스 파일\simulation</Filter>
+    </ClCompile>
+    <ClCompile Include="src\rendering\ClothRenderer.cpp">
+      <Filter>소스 파일\rendering</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="src\core\Camera.h">
+      <Filter>헤더 파일\core</Filter>
+    </ClInclude>
+    <ClInclude Include="src\core\Shader.h">
+      <Filter>헤더 파일\core</Filter>
+    </ClInclude>
+    <ClInclude Include="src\simulation\Cloth.h">
+      <Filter>헤더 파일\simulation</Filter>
+    </ClInclude>
+    <ClInclude Include="src\rendering\ClothRenderer.h">
+      <Filter>헤더 파일\rendering</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="src\shaders\cloth.vert">
+      <Filter>셰이더</Filter>
+    </None>
+    <None Include="src\shaders\cloth.frag">
+      <Filter>셰이더</Filter>
+    </None>
+  </ItemGroup>
+</Project>
