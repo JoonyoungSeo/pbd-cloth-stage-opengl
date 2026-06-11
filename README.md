@@ -2,7 +2,7 @@
 
 ## 현재 단계
 
-Step 3.3 구현 상태입니다.
+최종 구현 정리 단계입니다.
 
 - Visual Studio C++ OpenGL 프로젝트 확장
 - GLFW/GLAD 초기화
@@ -32,7 +32,7 @@ Step 3.3 구현 상태입니다.
 - transparent cone mesh 기반 fake volumetric light cone
 - additive blending 기반 light cone 렌더링
 
-다음 단계에서는 최종 비교 프리셋과 발표용 실험 체크리스트를 정리합니다.
+발표 비교 실험과 추가 제안 사항은 별도 문서로 정리했습니다.
 
 ## 현재 기본값
 
@@ -68,6 +68,8 @@ Step 3.3 구현 상태입니다.
 - `docs/step3_1_transparency_rim_report.md`
 - `docs/step3_2_stage_lighting_report.md`
 - `docs/step3_3_fake_volumetric_cone_report.md`
+- `docs/final_presentation_experiment_checklist.md`
+- `docs/future_improvement_suggestions.md`
 
 ## 빌드
 
@@ -110,9 +112,11 @@ ImGui 패널에서 다음 값을 실시간으로 조절할 수 있습니다.
 - light cone on/off
 - cone alpha/intensity
 
-## 다음 TODO
+## 남은 선택 작업
 
-1. 최종 비교 프리셋 정리
-2. 발표용 실험 체크리스트 문서 작성
-3. 추가 제안 사항 문서 작성
-4. 최종 Claude 리뷰와 승인 확인
+1. shadow mapping
+2. triangle back-to-front sorting
+3. weighted blended OIT
+4. fixed timestep + sub-stepping
+5. preset button UI
+6. 비교 스크린샷 캡처
