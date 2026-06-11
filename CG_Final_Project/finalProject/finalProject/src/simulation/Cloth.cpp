@@ -1,6 +1,14 @@
 #include "Cloth.h"
 
+#include <glm/geometric.hpp>
+
+#include <algorithm>
+#include <cmath>
 #include <stdexcept>
+
+namespace {
+constexpr float kPositionEpsilon = 1.0e-6f;
+}
 
 Cloth::Cloth(float width, float height, int numX, int numY)
     : numX_(numX),
@@ -14,12 +22,40 @@ Cloth::Cloth(float width, float height, int numX, int numY)
     }
 
     buildGrid(width, height);
+    buildStructuralConstraints();
+    recalculateNormals();
+}
+
+void Cloth::step(float dt)
+{
+    if (dt <= 0.0f) {
+        return;
+    }
+
+    applyForces(dt);
+    predictPositions(dt);
+    solveConstraints();
+    updateVelocities(dt);
+    syncVerticesFromParticles();
+    recalculateNormals();
+}
+
+void Cloth::setSolverIterations(int iterations)
+{
+    solverIterations_ = std::max(1, iterations);
+}
+
+void Cloth::setDamping(float damping)
+{
+    damping_ = std::clamp(damping, 0.0f, 1.0f);
 }
 
 void Cloth::buildGrid(float width, float height)
 {
+    particles_.clear();
     vertices_.clear();
     indices_.clear();
+    particles_.reserve(static_cast<size_t>((numX_ + 1) * (numY_ + 1)));
     vertices_.reserve(static_cast<size_t>((numX_ + 1) * (numY_ + 1)));
     indices_.reserve(static_cast<size_t>(numX_ * numY_ * 6));
 
@@ -28,11 +64,21 @@ void Cloth::buildGrid(float width, float height)
         for (int x = 0; x <= numX_; ++x) {
             const float u = static_cast<float>(x) / static_cast<float>(numX_);
             const float px = (u - 0.5f) * width;
-            const float py = (0.5f - v) * height;
+            const float py = 1.15f;
+            const float pz = -v * height;
+            const glm::vec3 position(px, py, pz);
+
+            Particle particle;
+            particle.position = position;
+            particle.previousPosition = position;
+            particle.velocity = glm::vec3(0.0f);
+            particle.inverseMass = (y == 0) ? 0.0f : 1.0f;
+
+            particles_.push_back(particle);
 
             vertices_.push_back({
-                glm::vec3(px, py, 0.0f),
-                glm::vec3(0.0f, 0.0f, 1.0f)
+                position,
+                glm::vec3(0.0f, 1.0f, 0.0f)
             });
         }
     }
@@ -45,12 +91,146 @@ void Cloth::buildGrid(float width, float height)
             const uint32_t bottomRight = static_cast<uint32_t>(vertexIndex(x + 1, y + 1));
 
             indices_.push_back(topLeft);
-            indices_.push_back(bottomLeft);
             indices_.push_back(topRight);
+            indices_.push_back(bottomLeft);
 
             indices_.push_back(topRight);
-            indices_.push_back(bottomLeft);
             indices_.push_back(bottomRight);
+            indices_.push_back(bottomLeft);
+        }
+    }
+}
+
+void Cloth::buildStructuralConstraints()
+{
+    structuralConstraints_.clear();
+    structuralConstraints_.reserve(static_cast<size_t>(numY_ * (numX_ + 1) + numX_ * (numY_ + 1)));
+
+    for (int y = 0; y <= numY_; ++y) {
+        for (int x = 0; x < numX_; ++x) {
+            addStructuralConstraint(vertexIndex(x, y), vertexIndex(x + 1, y));
+        }
+    }
+
+    for (int y = 0; y < numY_; ++y) {
+        for (int x = 0; x <= numX_; ++x) {
+            addStructuralConstraint(vertexIndex(x, y), vertexIndex(x, y + 1));
+        }
+    }
+}
+
+void Cloth::addStructuralConstraint(int particleA, int particleB)
+{
+    const glm::vec3 delta = particles_[particleB].position - particles_[particleA].position;
+    structuralConstraints_.push_back({
+        particleA,
+        particleB,
+        glm::length(delta)
+    });
+}
+
+void Cloth::applyForces(float dt)
+{
+    for (Particle& particle : particles_) {
+        if (particle.pinned()) {
+            particle.velocity = glm::vec3(0.0f);
+            continue;
+        }
+
+        particle.velocity += gravity_ * dt;
+        particle.velocity *= damping_;
+    }
+}
+
+void Cloth::predictPositions(float dt)
+{
+    for (Particle& particle : particles_) {
+        particle.previousPosition = particle.position;
+
+        if (!particle.pinned()) {
+            particle.position += particle.velocity * dt;
+        }
+    }
+}
+
+void Cloth::solveConstraints()
+{
+    for (int iteration = 0; iteration < solverIterations_; ++iteration) {
+        for (const DistanceConstraint& constraint : structuralConstraints_) {
+            Particle& particleA = particles_[constraint.particleA];
+            Particle& particleB = particles_[constraint.particleB];
+
+            const float weightA = particleA.inverseMass;
+            const float weightB = particleB.inverseMass;
+            const float weightSum = weightA + weightB;
+            if (weightSum <= 0.0f) {
+                continue;
+            }
+
+            const glm::vec3 delta = particleB.position - particleA.position;
+            const float distance = glm::length(delta);
+            if (distance <= kPositionEpsilon) {
+                continue;
+            }
+
+            // PBD distance projection: C(x) = |x_b - x_a| - restLength.
+            const glm::vec3 direction = delta / distance;
+            const glm::vec3 correction = ((distance - constraint.restLength) / weightSum) * direction;
+
+            particleA.position += weightA * correction;
+            particleB.position -= weightB * correction;
+        }
+    }
+}
+
+void Cloth::updateVelocities(float dt)
+{
+    for (Particle& particle : particles_) {
+        if (particle.pinned()) {
+            particle.velocity = glm::vec3(0.0f);
+            continue;
+        }
+
+        particle.velocity = (particle.position - particle.previousPosition) / dt;
+    }
+}
+
+void Cloth::syncVerticesFromParticles()
+{
+    for (size_t i = 0; i < vertices_.size(); ++i) {
+        vertices_[i].position = particles_[i].position;
+    }
+}
+
+void Cloth::recalculateNormals()
+{
+    for (ClothVertex& vertex : vertices_) {
+        vertex.normal = glm::vec3(0.0f);
+    }
+
+    for (size_t i = 0; i + 2 < indices_.size(); i += 3) {
+        ClothVertex& vertexA = vertices_[indices_[i]];
+        ClothVertex& vertexB = vertices_[indices_[i + 1]];
+        ClothVertex& vertexC = vertices_[indices_[i + 2]];
+
+        const glm::vec3 edgeA = vertexB.position - vertexA.position;
+        const glm::vec3 edgeB = vertexC.position - vertexA.position;
+        const glm::vec3 faceNormal = glm::cross(edgeA, edgeB);
+
+        if (glm::dot(faceNormal, faceNormal) <= kPositionEpsilon) {
+            continue;
+        }
+
+        vertexA.normal += faceNormal;
+        vertexB.normal += faceNormal;
+        vertexC.normal += faceNormal;
+    }
+
+    for (ClothVertex& vertex : vertices_) {
+        if (glm::dot(vertex.normal, vertex.normal) <= kPositionEpsilon) {
+            vertex.normal = glm::vec3(0.0f, 1.0f, 0.0f);
+        } else {
+            vertex.normal = glm::normalize(vertex.normal);
         }
     }
 }

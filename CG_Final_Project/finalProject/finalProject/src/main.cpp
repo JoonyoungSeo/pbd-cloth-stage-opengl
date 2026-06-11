@@ -9,6 +9,7 @@
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 
+#include <algorithm>
 #include <filesystem>
 #include <iostream>
 #include <stdexcept>
@@ -18,8 +19,9 @@
 namespace {
 constexpr int kInitialWidth = 1280;
 constexpr int kInitialHeight = 720;
+constexpr float kMaxSimulationStep = 1.0f / 30.0f;
 
-Camera gCamera(glm::vec3(0.0f, 0.15f, 5.5f));
+Camera gCamera(glm::vec3(0.0f, 0.45f, 5.5f));
 float gLastX = kInitialWidth * 0.5f;
 float gLastY = kInitialHeight * 0.5f;
 bool gFirstMouse = true;
@@ -105,7 +107,7 @@ int main()
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 
-    GLFWwindow* window = glfwCreateWindow(kInitialWidth, kInitialHeight, "PBD Cloth Stage - Step 1", nullptr, nullptr);
+    GLFWwindow* window = glfwCreateWindow(kInitialWidth, kInitialHeight, "PBD Cloth Stage - Step 2", nullptr, nullptr);
     if (window == nullptr) {
         std::cerr << "Failed to create GLFW window.\n";
         glfwTerminate();
@@ -140,6 +142,10 @@ int main()
             gLastFrame = currentFrame;
 
             processInput(window);
+
+            const float simulationDt = std::clamp(gDeltaTime, 0.0f, kMaxSimulationStep);
+            cloth.step(simulationDt);
+            clothRenderer.updateVertexBuffer(cloth);
 
             glClearColor(0.02f, 0.025f, 0.035f, 1.0f);
             glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);

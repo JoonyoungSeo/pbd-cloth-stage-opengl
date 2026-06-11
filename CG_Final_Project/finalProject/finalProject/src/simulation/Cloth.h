@@ -2,6 +2,9 @@
 
 #include <glm/glm.hpp>
 
+#include "Constraint.h"
+#include "Particle.h"
+
 #include <cstdint>
 #include <vector>
 
@@ -14,18 +17,41 @@ class Cloth {
 public:
     Cloth(float width, float height, int numX, int numY);
 
+    void step(float dt);
+    void setSolverIterations(int iterations);
+    void setDamping(float damping);
+
     const std::vector<ClothVertex>& vertices() const { return vertices_; }
     const std::vector<uint32_t>& indices() const { return indices_; }
+    const std::vector<Particle>& particles() const { return particles_; }
 
     int numX() const { return numX_; }
     int numY() const { return numY_; }
+    int solverIterations() const { return solverIterations_; }
+    float damping() const { return damping_; }
 
 private:
     void buildGrid(float width, float height);
+    void buildStructuralConstraints();
+    void addStructuralConstraint(int particleA, int particleB);
+
+    void applyForces(float dt);
+    void predictPositions(float dt);
+    void solveConstraints();
+    void updateVelocities(float dt);
+    void syncVerticesFromParticles();
+    void recalculateNormals();
+
     int vertexIndex(int x, int y) const;
 
     int numX_;
     int numY_;
+    int solverIterations_ = 8;
+    float damping_ = 0.995f;
+    glm::vec3 gravity_ = glm::vec3(0.0f, -9.81f, 0.0f);
+
+    std::vector<Particle> particles_;
+    std::vector<DistanceConstraint> structuralConstraints_;
     std::vector<ClothVertex> vertices_;
     std::vector<uint32_t> indices_;
 };

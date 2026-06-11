@@ -65,6 +65,12 @@
     <ClInclude Include="src\simulation\Cloth.h">
       <Filter>헤더 파일\simulation</Filter>
     </ClInclude>
+    <ClInclude Include="src\simulation\Constraint.h">
+      <Filter>헤더 파일\simulation</Filter>
+    </ClInclude>
+    <ClInclude Include="src\simulation\Particle.h">
+      <Filter>헤더 파일\simulation</Filter>
+    </ClInclude>
     <ClInclude Include="src\rendering\ClothRenderer.h">
       <Filter>헤더 파일\rendering</Filter>
     </ClInclude>

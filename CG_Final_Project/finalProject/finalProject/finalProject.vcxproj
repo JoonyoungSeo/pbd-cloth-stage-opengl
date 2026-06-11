@@ -177,8 +177,10 @@
   <ItemGroup>
     <ClInclude Include="src\core\Camera.h" />
     <ClInclude Include="src\core\Shader.h" />
+    <ClInclude Include="src\simulation\Constraint.h" />
     <ClInclude Include="src\rendering\ClothRenderer.h" />
     <ClInclude Include="src\simulation\Cloth.h" />
+    <ClInclude Include="src\simulation\Particle.h" />
   </ItemGroup>
   <ItemGroup>
     <None Include="src\shaders\cloth.frag" />

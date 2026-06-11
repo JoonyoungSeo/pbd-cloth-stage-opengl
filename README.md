@@ -2,7 +2,7 @@
 
 ## 현재 단계
 
-Step 1 구현 상태입니다.
+Step 2 구현 상태입니다.
 
 - Visual Studio C++ OpenGL 프로젝트 확장
 - GLFW/GLAD 초기화
@@ -10,8 +10,13 @@ Step 1 구현 상태입니다.
 - 정적 subdivided cloth grid mesh 생성
 - VAO/VBO/EBO 기반 cloth 렌더링
 - vertex/fragment shader 분리
+- CPU 기반 PBD 기본 루프 연결
+- top edge pinned particles
+- gravity, damping
+- structural distance constraints
+- 매 프레임 normal 재계산과 VBO 업데이트
 
-아직 PBD 시뮬레이션, 반투명 렌더링, 무대 조명 효과는 구현하지 않았습니다.
+아직 shear/bending constraints, wind, collision, 반투명 렌더링, 무대 조명 효과는 구현하지 않았습니다.
 
 ## 빌드
 
@@ -38,10 +43,10 @@ PowerShell에서 빌드할 경우:
 
 ## 다음 TODO
 
-1. `Particle` 구조체 추가: position, previousPosition, velocity, inverseMass, pinned 상태.
-2. `DistanceConstraint` 추가: particle pair와 restLength 저장.
-3. top edge particles pinning 적용.
-4. gravity와 velocity 기반 predicted position 계산.
-5. structural constraints만 먼저 solver에 연결.
-6. 매 프레임 particle position을 cloth vertex buffer에 반영.
-7. structural 단계 확인 후 shear, bending, damping, wind, collision 순서로 확장.
+1. shear constraint 추가: 각 quad의 두 대각선 거리 제약.
+2. bending constraint 추가: 2칸 떨어진 particle 사이 거리 제약.
+3. wind force 추가: normal 방향 또는 고정 방향 바람.
+4. floor/sphere collision 추가.
+5. solver iteration, damping, wind strength를 ImGui 파라미터로 노출.
+6. alpha blending 기반 transparent cloth material 추가.
+7. depth write on/off, rim light on/off 비교 모드 추가.
