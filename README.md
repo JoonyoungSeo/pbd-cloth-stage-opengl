@@ -2,7 +2,7 @@
 
 ## 현재 단계
 
-Step 2.4 구현 상태입니다.
+Step 3.1 구현 상태입니다.
 
 - Visual Studio C++ OpenGL 프로젝트 확장
 - GLFW/GLAD 초기화
@@ -22,8 +22,12 @@ Step 2.4 구현 상태입니다.
 - sphere collision
 - 매 프레임 normal 재계산과 VBO 업데이트
 - Dear ImGui 기반 실시간 파라미터 UI
+- alpha blending 기반 transparent cloth material
+- opaque/transparent mode 비교
+- depth write on/off 비교
+- rim light shader 및 on/off 비교
 
-아직 반투명 렌더링, depth write 비교, 림라이트, 무대 조명 효과는 구현하지 않았습니다.
+아직 stage floor, spotlight, emissive line, fake volumetric light cone은 구현하지 않았습니다.
 
 ## 현재 기본값
 
@@ -37,6 +41,12 @@ Step 2.4 구현 상태입니다.
 - floor height: `-1.05`
 - sphere center: `(0.0, -0.35, -1.35)`
 - sphere radius: `0.55`
+- transparent cloth: `on`
+- opacity: `0.48`
+- depth write: `off`
+- rim light: `on`
+- rim power: `2.2`
+- rim intensity: `0.85`
 
 파라미터 선정 근거는 다음 문서에 정리했습니다.
 
@@ -44,6 +54,7 @@ Step 2.4 구현 상태입니다.
 - `docs/step2_2_wind_force_report.md`
 - `docs/step2_3_collision_report.md`
 - `docs/step2_4_imgui_controls_report.md`
+- `docs/step3_1_transparency_rim_report.md`
 
 ## 빌드
 
@@ -75,10 +86,15 @@ ImGui 패널에서 다음 값을 실시간으로 조절할 수 있습니다.
 - wind strength
 - floor collision on/off
 - sphere collision on/off
+- transparent cloth on/off
+- opacity
+- depth write on/off
+- rim light on/off
+- rim power/intensity
 
 ## 다음 TODO
 
-1. alpha blending 기반 transparent cloth material 추가
-2. opaque/transparent mode UI 추가
-3. depth write on/off 비교 UI 추가
-4. rim light shader 및 on/off UI 추가
+1. stage floor 추가
+2. spotlight uniform과 shader 조명 확장
+3. emissive floor line 또는 light strip 추가
+4. fake volumetric light cone mesh와 additive blending 추가

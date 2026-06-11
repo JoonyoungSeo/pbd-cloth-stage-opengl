@@ -13,6 +13,7 @@ Release/
 *.tlog/
 *.recipe
 *.user
+imgui.ini
 
 # Project build outputs
 CG_Final_Project/finalProject/x64/

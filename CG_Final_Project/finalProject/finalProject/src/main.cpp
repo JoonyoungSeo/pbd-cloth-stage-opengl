@@ -134,7 +134,7 @@ int main()
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 
-    GLFWwindow* window = glfwCreateWindow(kInitialWidth, kInitialHeight, "PBD Cloth Stage - Step 2.4", nullptr, nullptr);
+    GLFWwindow* window = glfwCreateWindow(kInitialWidth, kInitialHeight, "PBD Cloth Stage - Step 3.1", nullptr, nullptr);
     if (window == nullptr) {
         std::cerr << "Failed to create GLFW window.\n";
         glfwTerminate();
@@ -145,7 +145,7 @@ int main()
     glfwSetFramebufferSizeCallback(window, framebufferSizeCallback);
     glfwSetCursorPosCallback(window, mouseCallback);
     glfwSetScrollCallback(window, scrollCallback);
-    glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
+    glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
 
     if (!gladLoadGLLoader(reinterpret_cast<GLADloadproc>(glfwGetProcAddress))) {
         std::cerr << "Failed to initialize GLAD.\n";
@@ -193,6 +193,12 @@ int main()
         float windStrength = cloth.windStrength();
         bool floorCollisionEnabled = cloth.floorCollisionEnabled();
         bool sphereCollisionEnabled = cloth.sphereCollisionEnabled();
+        bool transparentCloth = true;
+        float opacity = 0.48f;
+        bool depthWriteEnabled = false;
+        bool rimLightEnabled = true;
+        float rimPower = 2.2f;
+        float rimIntensity = 0.85f;
 
         while (!glfwWindowShouldClose(window)) {
             const float currentFrame = static_cast<float>(glfwGetTime());
@@ -222,6 +228,14 @@ int main()
             ImGui::Text("Collision");
             ImGui::Checkbox("Floor Collision", &floorCollisionEnabled);
             ImGui::Checkbox("Sphere Collision", &sphereCollisionEnabled);
+            ImGui::Separator();
+            ImGui::Text("Rendering");
+            ImGui::Checkbox("Transparent Cloth", &transparentCloth);
+            ImGui::SliderFloat("Opacity", &opacity, 0.15f, 1.0f, "%.2f");
+            ImGui::Checkbox("Depth Write", &depthWriteEnabled);
+            ImGui::Checkbox("Rim Light", &rimLightEnabled);
+            ImGui::SliderFloat("Rim Power", &rimPower, 0.5f, 6.0f, "%.2f");
+            ImGui::SliderFloat("Rim Intensity", &rimIntensity, 0.0f, 2.0f, "%.2f");
             ImGui::Separator();
             ImGui::Text("Particles: %zu", cloth.particles().size());
             ImGui::Text("Triangles: %zu", cloth.indices().size() / 3);
@@ -262,8 +276,22 @@ int main()
             clothShader.setVec3("uViewPos", gCamera.position());
             clothShader.setVec3("uLightDir", glm::normalize(glm::vec3(-0.35f, -0.8f, -0.45f)));
             clothShader.setVec3("uBaseColor", glm::vec3(0.58f, 0.62f, 0.68f));
+            clothShader.setFloat("uOpacity", transparentCloth ? opacity : 1.0f);
+            clothShader.setFloat("uRimLightEnabled", rimLightEnabled ? 1.0f : 0.0f);
+            clothShader.setFloat("uRimPower", rimPower);
+            clothShader.setFloat("uRimIntensity", rimIntensity);
 
+            if (transparentCloth) {
+                glEnable(GL_BLEND);
+                glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+                glDepthMask(depthWriteEnabled ? GL_TRUE : GL_FALSE);
+            } else {
+                glDisable(GL_BLEND);
+                glDepthMask(GL_TRUE);
+            }
             clothRenderer.draw();
+            glDepthMask(GL_TRUE);
+            glDisable(GL_BLEND);
 
             ImGui::Render();
             ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
