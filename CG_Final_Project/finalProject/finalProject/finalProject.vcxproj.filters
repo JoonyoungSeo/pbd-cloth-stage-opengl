@@ -81,6 +81,9 @@
     <ClCompile Include="src\rendering\ClothRenderer.cpp">
       <Filter>소스 파일\rendering</Filter>
     </ClCompile>
+    <ClCompile Include="src\rendering\StageRenderer.cpp">
+      <Filter>소스 파일\rendering</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\..\..\external\imgui\imgui.h">
@@ -116,12 +119,27 @@
     <ClInclude Include="src\rendering\ClothRenderer.h">
       <Filter>헤더 파일\rendering</Filter>
     </ClInclude>
+    <ClInclude Include="src\rendering\StageRenderer.h">
+      <Filter>헤더 파일\rendering</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="src\shaders\cloth.vert">
       <Filter>셰이더</Filter>
     </None>
     <None Include="src\shaders\cloth.frag">
+      <Filter>셰이더</Filter>
+    </None>
+    <None Include="src\shaders\stage.vert">
+      <Filter>셰이더</Filter>
+    </None>
+    <None Include="src\shaders\stage.frag">
+      <Filter>셰이더</Filter>
+    </None>
+    <None Include="src\shaders\emissive.vert">
+      <Filter>셰이더</Filter>
+    </None>
+    <None Include="src\shaders\emissive.frag">
       <Filter>셰이더</Filter>
     </None>
   </ItemGroup>

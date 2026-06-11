@@ -8,12 +8,14 @@
 #include "core/Camera.h"
 #include "core/Shader.h"
 #include "rendering/ClothRenderer.h"
+#include "rendering/StageRenderer.h"
 #include "simulation/Cloth.h"
 
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 
 #include <algorithm>
+#include <cmath>
 #include <filesystem>
 #include <iostream>
 #include <stdexcept>
@@ -134,7 +136,7 @@ int main()
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 
-    GLFWwindow* window = glfwCreateWindow(kInitialWidth, kInitialHeight, "PBD Cloth Stage - Step 3.1", nullptr, nullptr);
+    GLFWwindow* window = glfwCreateWindow(kInitialWidth, kInitialHeight, "PBD Cloth Stage - Step 3.2", nullptr, nullptr);
     if (window == nullptr) {
         std::cerr << "Failed to create GLFW window.\n";
         glfwTerminate();
@@ -186,8 +188,11 @@ int main()
 
     try {
         Shader clothShader(findShaderPath("cloth.vert"), findShaderPath("cloth.frag"));
+        Shader stageShader(findShaderPath("stage.vert"), findShaderPath("stage.frag"));
+        Shader emissiveShader(findShaderPath("emissive.vert"), findShaderPath("emissive.frag"));
         Cloth cloth(4.0f, 2.5f, 32, 20);
         ClothRenderer clothRenderer(cloth);
+        StageRenderer stageRenderer;
         int solverIterations = cloth.solverIterations();
         float damping = cloth.damping();
         float windStrength = cloth.windStrength();
@@ -199,6 +204,9 @@ int main()
         bool rimLightEnabled = true;
         float rimPower = 2.2f;
         float rimIntensity = 0.85f;
+        bool spotlightEnabled = true;
+        float spotlightIntensity = 4.2f;
+        float emissionIntensity = 1.35f;
 
         while (!glfwWindowShouldClose(window)) {
             const float currentFrame = static_cast<float>(glfwGetTime());
@@ -237,6 +245,11 @@ int main()
             ImGui::SliderFloat("Rim Power", &rimPower, 0.5f, 6.0f, "%.2f");
             ImGui::SliderFloat("Rim Intensity", &rimIntensity, 0.0f, 2.0f, "%.2f");
             ImGui::Separator();
+            ImGui::Text("Stage");
+            ImGui::Checkbox("Spotlight", &spotlightEnabled);
+            ImGui::SliderFloat("Spot Intensity", &spotlightIntensity, 0.0f, 10.0f, "%.2f");
+            ImGui::SliderFloat("Line Emission", &emissionIntensity, 0.0f, 3.0f, "%.2f");
+            ImGui::Separator();
             ImGui::Text("Particles: %zu", cloth.particles().size());
             ImGui::Text("Triangles: %zu", cloth.indices().size() / 3);
             ImGui::Text("FPS: %.1f", ImGui::GetIO().Framerate);
@@ -267,6 +280,30 @@ int main()
             const glm::mat3 normalMatrix = glm::transpose(glm::inverse(glm::mat3(model)));
             const glm::mat4 view = gCamera.viewMatrix();
             const glm::mat4 projection = glm::perspective(glm::radians(gCamera.zoom()), aspect, 0.1f, 100.0f);
+            const glm::vec3 spotPosition(-1.8f, 3.2f, 2.8f);
+            const glm::vec3 spotTarget(0.0f, -0.65f, -0.8f);
+            const glm::vec3 spotDirection = glm::normalize(spotTarget - spotPosition);
+
+            stageShader.use();
+            stageShader.setMat4("uModel", model);
+            stageShader.setMat3("uNormalMatrix", normalMatrix);
+            stageShader.setMat4("uView", view);
+            stageShader.setMat4("uProjection", projection);
+            stageShader.setVec3("uSpotPosition", spotPosition);
+            stageShader.setVec3("uSpotDirection", spotDirection);
+            stageShader.setVec3("uSpotColor", glm::vec3(0.72f, 0.86f, 1.0f));
+            stageShader.setFloat("uSpotIntensity", spotlightIntensity);
+            stageShader.setFloat("uSpotInnerCutoff", std::cos(glm::radians(18.0f)));
+            stageShader.setFloat("uSpotOuterCutoff", std::cos(glm::radians(32.0f)));
+            stageShader.setFloat("uSpotLightEnabled", spotlightEnabled ? 1.0f : 0.0f);
+            stageRenderer.drawFloor();
+
+            emissiveShader.use();
+            emissiveShader.setMat4("uModel", model);
+            emissiveShader.setMat4("uView", view);
+            emissiveShader.setMat4("uProjection", projection);
+            emissiveShader.setFloat("uEmissionIntensity", emissionIntensity);
+            stageRenderer.drawLightStrips();
 
             clothShader.use();
             clothShader.setMat4("uModel", model);

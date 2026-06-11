@@ -178,6 +178,7 @@
     <ClCompile Include="src\core\Shader.cpp" />
     <ClCompile Include="src\main.cpp" />
     <ClCompile Include="src\rendering\ClothRenderer.cpp" />
+    <ClCompile Include="src\rendering\StageRenderer.cpp" />
     <ClCompile Include="src\simulation\Cloth.cpp" />
   </ItemGroup>
   <ItemGroup>
@@ -190,12 +191,17 @@
     <ClInclude Include="src\core\Shader.h" />
     <ClInclude Include="src\simulation\Constraint.h" />
     <ClInclude Include="src\rendering\ClothRenderer.h" />
+    <ClInclude Include="src\rendering\StageRenderer.h" />
     <ClInclude Include="src\simulation\Cloth.h" />
     <ClInclude Include="src\simulation\Particle.h" />
   </ItemGroup>
   <ItemGroup>
     <None Include="src\shaders\cloth.frag" />
     <None Include="src\shaders\cloth.vert" />
+    <None Include="src\shaders\emissive.frag" />
+    <None Include="src\shaders\emissive.vert" />
+    <None Include="src\shaders\stage.frag" />
+    <None Include="src\shaders\stage.vert" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
