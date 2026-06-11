@@ -107,7 +107,7 @@ int main()
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 
-    GLFWwindow* window = glfwCreateWindow(kInitialWidth, kInitialHeight, "PBD Cloth Stage - Step 2.1", nullptr, nullptr);
+    GLFWwindow* window = glfwCreateWindow(kInitialWidth, kInitialHeight, "PBD Cloth Stage - Step 2.2", nullptr, nullptr);
     if (window == nullptr) {
         std::cerr << "Failed to create GLFW window.\n";
         glfwTerminate();

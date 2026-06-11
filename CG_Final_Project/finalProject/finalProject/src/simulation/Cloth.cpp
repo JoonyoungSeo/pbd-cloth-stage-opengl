@@ -34,6 +34,7 @@ void Cloth::step(float dt)
         return;
     }
 
+    elapsedTime_ += dt;
     applyForces(dt);
     predictPositions(dt);
     solveConstraints();
@@ -50,6 +51,20 @@ void Cloth::setSolverIterations(int iterations)
 void Cloth::setDamping(float damping)
 {
     damping_ = std::clamp(damping, 0.0f, 1.0f);
+}
+
+void Cloth::setWindStrength(float strength)
+{
+    windStrength_ = std::max(0.0f, strength);
+}
+
+void Cloth::setWindDirection(const glm::vec3& direction)
+{
+    if (glm::dot(direction, direction) <= kPositionEpsilon) {
+        return;
+    }
+
+    windDirection_ = glm::normalize(direction);
 }
 
 void Cloth::buildGrid(float width, float height)
@@ -174,6 +189,32 @@ void Cloth::applyForces(float dt)
 
         particle.velocity += gravity_ * dt;
         particle.velocity *= damping_;
+    }
+
+    applyWindForces(dt);
+}
+
+void Cloth::applyWindForces(float dt)
+{
+    if (windStrength_ <= 0.0f) {
+        return;
+    }
+
+    const float gust =
+        0.65f +
+        0.25f * std::sin(elapsedTime_ * 1.7f) +
+        0.10f * std::sin(elapsedTime_ * 4.3f);
+    const glm::vec3 baseWind = windDirection_ * windStrength_ * gust;
+
+    for (size_t i = 0; i < particles_.size(); ++i) {
+        Particle& particle = particles_[i];
+        if (particle.pinned()) {
+            continue;
+        }
+
+        const glm::vec3 normal = vertices_[i].normal;
+        const float exposure = 0.35f + 0.65f * std::abs(glm::dot(normal, windDirection_));
+        particle.velocity += baseWind * exposure * dt;
     }
 }
 
