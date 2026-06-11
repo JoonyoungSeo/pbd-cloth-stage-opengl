@@ -2,7 +2,7 @@
 
 ## 현재 단계
 
-Step 2 구현 상태입니다.
+Step 2.1 구현 상태입니다.
 
 - Visual Studio C++ OpenGL 프로젝트 확장
 - GLFW/GLAD 초기화
@@ -14,9 +14,22 @@ Step 2 구현 상태입니다.
 - top edge pinned particles
 - gravity, damping
 - structural distance constraints
+- shear distance constraints
+- bending distance constraints
+- 파라미터 스윕 기반 기본값 튜닝
 - 매 프레임 normal 재계산과 VBO 업데이트
 
-아직 shear/bending constraints, wind, collision, 반투명 렌더링, 무대 조명 효과는 구현하지 않았습니다.
+아직 wind, collision, 반투명 렌더링, 무대 조명 효과는 구현하지 않았습니다.
+
+현재 튜닝 기본값:
+
+- solver iterations: `12`
+- damping: `0.990`
+- structural stiffness: `1.0`
+- shear stiffness: `0.88`
+- bending stiffness: `0.25`
+
+튜닝 근거는 `docs/step2_1_parameter_tuning_report.md`에 정리했습니다.
 
 ## 빌드
 
@@ -43,10 +56,8 @@ PowerShell에서 빌드할 경우:
 
 ## 다음 TODO
 
-1. shear constraint 추가: 각 quad의 두 대각선 거리 제약.
-2. bending constraint 추가: 2칸 떨어진 particle 사이 거리 제약.
-3. wind force 추가: normal 방향 또는 고정 방향 바람.
-4. floor/sphere collision 추가.
-5. solver iteration, damping, wind strength를 ImGui 파라미터로 노출.
-6. alpha blending 기반 transparent cloth material 추가.
-7. depth write on/off, rim light on/off 비교 모드 추가.
+1. wind force 추가: normal 방향 또는 고정 방향 바람.
+2. floor/sphere collision 추가.
+3. solver iteration, damping, wind strength를 ImGui 파라미터로 노출.
+4. alpha blending 기반 transparent cloth material 추가.
+5. depth write on/off, rim light on/off 비교 모드 추가.

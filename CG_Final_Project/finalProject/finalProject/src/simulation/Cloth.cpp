@@ -23,6 +23,8 @@ Cloth::Cloth(float width, float height, int numX, int numY)
 
     buildGrid(width, height);
     buildStructuralConstraints();
+    buildShearConstraints();
+    buildBendingConstraints();
     recalculateNormals();
 }
 
@@ -108,21 +110,54 @@ void Cloth::buildStructuralConstraints()
 
     for (int y = 0; y <= numY_; ++y) {
         for (int x = 0; x < numX_; ++x) {
-            addStructuralConstraint(vertexIndex(x, y), vertexIndex(x + 1, y));
+            addConstraint(structuralConstraints_, vertexIndex(x, y), vertexIndex(x + 1, y));
         }
     }
 
     for (int y = 0; y < numY_; ++y) {
         for (int x = 0; x <= numX_; ++x) {
-            addStructuralConstraint(vertexIndex(x, y), vertexIndex(x, y + 1));
+            addConstraint(structuralConstraints_, vertexIndex(x, y), vertexIndex(x, y + 1));
         }
     }
 }
 
-void Cloth::addStructuralConstraint(int particleA, int particleB)
+void Cloth::buildShearConstraints()
+{
+    shearConstraints_.clear();
+    shearConstraints_.reserve(static_cast<size_t>(numX_ * numY_ * 2));
+
+    for (int y = 0; y < numY_; ++y) {
+        for (int x = 0; x < numX_; ++x) {
+            addConstraint(shearConstraints_, vertexIndex(x, y), vertexIndex(x + 1, y + 1));
+            addConstraint(shearConstraints_, vertexIndex(x + 1, y), vertexIndex(x, y + 1));
+        }
+    }
+}
+
+void Cloth::buildBendingConstraints()
+{
+    bendingConstraints_.clear();
+    const int horizontalCount = std::max(0, numX_ - 1) * (numY_ + 1);
+    const int verticalCount = std::max(0, numY_ - 1) * (numX_ + 1);
+    bendingConstraints_.reserve(static_cast<size_t>(horizontalCount + verticalCount));
+
+    for (int y = 0; y <= numY_; ++y) {
+        for (int x = 0; x + 2 <= numX_; ++x) {
+            addConstraint(bendingConstraints_, vertexIndex(x, y), vertexIndex(x + 2, y));
+        }
+    }
+
+    for (int y = 0; y + 2 <= numY_; ++y) {
+        for (int x = 0; x <= numX_; ++x) {
+            addConstraint(bendingConstraints_, vertexIndex(x, y), vertexIndex(x, y + 2));
+        }
+    }
+}
+
+void Cloth::addConstraint(std::vector<DistanceConstraint>& constraints, int particleA, int particleB)
 {
     const glm::vec3 delta = particles_[particleB].position - particles_[particleA].position;
-    structuralConstraints_.push_back({
+    constraints.push_back({
         particleA,
         particleB,
         glm::length(delta)
@@ -156,30 +191,42 @@ void Cloth::predictPositions(float dt)
 void Cloth::solveConstraints()
 {
     for (int iteration = 0; iteration < solverIterations_; ++iteration) {
-        for (const DistanceConstraint& constraint : structuralConstraints_) {
-            Particle& particleA = particles_[constraint.particleA];
-            Particle& particleB = particles_[constraint.particleB];
+        solveConstraintGroup(structuralConstraints_, structuralStiffness_);
+        solveConstraintGroup(shearConstraints_, shearStiffness_);
+        solveConstraintGroup(bendingConstraints_, bendingStiffness_);
+    }
+}
 
-            const float weightA = particleA.inverseMass;
-            const float weightB = particleB.inverseMass;
-            const float weightSum = weightA + weightB;
-            if (weightSum <= 0.0f) {
-                continue;
-            }
+void Cloth::solveConstraintGroup(const std::vector<DistanceConstraint>& constraints, float stiffness)
+{
+    if (stiffness <= 0.0f) {
+        return;
+    }
 
-            const glm::vec3 delta = particleB.position - particleA.position;
-            const float distance = glm::length(delta);
-            if (distance <= kPositionEpsilon) {
-                continue;
-            }
+    for (const DistanceConstraint& constraint : constraints) {
+        Particle& particleA = particles_[constraint.particleA];
+        Particle& particleB = particles_[constraint.particleB];
 
-            // PBD distance projection: C(x) = |x_b - x_a| - restLength.
-            const glm::vec3 direction = delta / distance;
-            const glm::vec3 correction = ((distance - constraint.restLength) / weightSum) * direction;
-
-            particleA.position += weightA * correction;
-            particleB.position -= weightB * correction;
+        const float weightA = particleA.inverseMass;
+        const float weightB = particleB.inverseMass;
+        const float weightSum = weightA + weightB;
+        if (weightSum <= 0.0f) {
+            continue;
         }
+
+        const glm::vec3 delta = particleB.position - particleA.position;
+        const float distance = glm::length(delta);
+        if (distance <= kPositionEpsilon) {
+            continue;
+        }
+
+        // PBD distance projection: C(x) = |x_b - x_a| - restLength.
+        // Structural/shear constraints stay stiff; bending is softer so the cloth can fold.
+        const glm::vec3 direction = delta / distance;
+        const glm::vec3 correction = stiffness * ((distance - constraint.restLength) / weightSum) * direction;
+
+        particleA.position += weightA * correction;
+        particleB.position -= weightB * correction;
     }
 }
 

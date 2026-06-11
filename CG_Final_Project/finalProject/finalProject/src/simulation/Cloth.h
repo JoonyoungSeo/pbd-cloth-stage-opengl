@@ -33,11 +33,14 @@ public:
 private:
     void buildGrid(float width, float height);
     void buildStructuralConstraints();
-    void addStructuralConstraint(int particleA, int particleB);
+    void buildShearConstraints();
+    void buildBendingConstraints();
+    void addConstraint(std::vector<DistanceConstraint>& constraints, int particleA, int particleB);
 
     void applyForces(float dt);
     void predictPositions(float dt);
     void solveConstraints();
+    void solveConstraintGroup(const std::vector<DistanceConstraint>& constraints, float stiffness);
     void updateVelocities(float dt);
     void syncVerticesFromParticles();
     void recalculateNormals();
@@ -46,12 +49,17 @@ private:
 
     int numX_;
     int numY_;
-    int solverIterations_ = 8;
-    float damping_ = 0.995f;
+    int solverIterations_ = 12;
+    float damping_ = 0.990f;
+    float structuralStiffness_ = 1.0f;
+    float shearStiffness_ = 0.88f;
+    float bendingStiffness_ = 0.25f;
     glm::vec3 gravity_ = glm::vec3(0.0f, -9.81f, 0.0f);
 
     std::vector<Particle> particles_;
     std::vector<DistanceConstraint> structuralConstraints_;
+    std::vector<DistanceConstraint> shearConstraints_;
+    std::vector<DistanceConstraint> bendingConstraints_;
     std::vector<ClothVertex> vertices_;
     std::vector<uint32_t> indices_;
 };
