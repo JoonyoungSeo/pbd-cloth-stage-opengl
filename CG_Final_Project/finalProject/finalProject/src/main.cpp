@@ -203,6 +203,7 @@ int main()
         bool transparentCloth = true;
         float opacity = 0.48f;
         bool depthWriteEnabled = false;
+        bool triangleSortingEnabled = true;
         bool rimLightEnabled = true;
         float rimPower = 2.2f;
         float rimIntensity = 0.85f;
@@ -223,6 +224,7 @@ int main()
             transparentCloth = true;
             opacity = 0.48f;
             depthWriteEnabled = false;
+            triangleSortingEnabled = true;
             rimLightEnabled = true;
             rimPower = 2.2f;
             rimIntensity = 0.85f;
@@ -239,12 +241,24 @@ int main()
 
         auto applyLowIteration = [&]() {
             solverIterations = 1;
+            damping = 0.990f;
             windStrength = 2.4f;
             transparentCloth = true;
+            opacity = 0.48f;
             depthWriteEnabled = false;
+            triangleSortingEnabled = true;
             rimLightEnabled = true;
+            rimPower = 2.2f;
+            rimIntensity = 0.85f;
+            spotlightEnabled = true;
+            spotlightIntensity = 4.2f;
+            emissionIntensity = 1.35f;
             floorScatterEnabled = true;
+            floorScatterIntensity = 0.32f;
+            floorScatterFalloff = 1.15f;
             lightConeEnabled = true;
+            lightConeAlpha = 0.11f;
+            lightConeIntensity = 1.15f;
         };
 
         auto applyStrongWind = [&]() {
@@ -252,8 +266,21 @@ int main()
             damping = 0.988f;
             windStrength = 5.5f;
             transparentCloth = true;
+            opacity = 0.48f;
+            depthWriteEnabled = false;
+            triangleSortingEnabled = true;
             rimLightEnabled = true;
+            rimPower = 2.2f;
+            rimIntensity = 0.85f;
+            spotlightEnabled = true;
+            spotlightIntensity = 4.2f;
+            emissionIntensity = 1.35f;
+            floorScatterEnabled = true;
+            floorScatterIntensity = 0.32f;
+            floorScatterFalloff = 1.15f;
             lightConeEnabled = true;
+            lightConeAlpha = 0.11f;
+            lightConeIntensity = 1.15f;
         };
 
         auto applyOpaqueBaseline = [&]() {
@@ -262,6 +289,7 @@ int main()
             transparentCloth = false;
             opacity = 1.0f;
             depthWriteEnabled = true;
+            triangleSortingEnabled = false;
             rimLightEnabled = false;
             floorScatterEnabled = false;
             lightConeEnabled = false;
@@ -324,6 +352,7 @@ int main()
             ImGui::Checkbox("Transparent Cloth", &transparentCloth);
             ImGui::SliderFloat("Opacity", &opacity, 0.15f, 1.0f, "%.2f");
             ImGui::Checkbox("Depth Write", &depthWriteEnabled);
+            ImGui::Checkbox("Triangle Sorting", &triangleSortingEnabled);
             ImGui::Checkbox("Rim Light", &rimLightEnabled);
             ImGui::SliderFloat("Rim Power", &rimPower, 0.5f, 6.0f, "%.2f");
             ImGui::SliderFloat("Rim Intensity", &rimIntensity, 0.0f, 2.0f, "%.2f");
@@ -355,6 +384,11 @@ int main()
             const float simulationDt = std::clamp(gDeltaTime, 0.0f, kMaxSimulationStep);
             cloth.step(simulationDt);
             clothRenderer.updateVertexBuffer(cloth);
+            if (transparentCloth && triangleSortingEnabled) {
+                clothRenderer.updateTriangleOrder(cloth, gCamera.position(), gCamera.front());
+            } else {
+                clothRenderer.restoreTriangleOrder(cloth);
+            }
 
             glClearColor(0.02f, 0.025f, 0.035f, 1.0f);
             glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);

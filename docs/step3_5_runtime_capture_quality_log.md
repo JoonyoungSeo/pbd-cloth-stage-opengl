@@ -395,3 +395,157 @@ docs/captures/step3_5_3_lighting_final_capture.png
 - cone은 여전히 완전한 volume이 아니라 surface shell이다.
 - 더 자연스러운 volumetric look은 camera-facing slice mesh, billboard stack, ray marching, 또는 weighted blended OIT가 필요하다.
 - 이번 단계에서는 프로젝트 제한 조건에 맞춰 shader falloff와 alpha tuning으로 개선하는 선에서 마무리한다.
+
+## Step 3.5.4 Cloth Triangle Sorting 구현 기록
+
+### 목표
+
+원래 이미지에서 가장 거슬렸던 문제 중 하나는 반투명 cloth와 light cone이 겹칠 때 깊이 관계가 불안정해 보인다는 점이었다.
+
+이번 단계에서는 완전한 OIT 대신, 프로젝트 범위에 맞춰 camera 기준 triangle back-to-front sorting을 구현했다.
+
+### 구현한 내용
+
+1. `Camera`에 `front()` getter를 추가했다.
+   - triangle depth를 camera forward 방향 기준으로 계산하기 위해 필요했다.
+
+2. `ClothRenderer`에 index buffer 갱신 경로를 추가했다.
+   - 기존 vertex buffer는 PBD 결과에 따라 계속 갱신한다.
+   - index buffer는 transparent mode에서 camera 기준 정렬된 순서로 갱신한다.
+
+3. 정렬 기준은 다음과 같다.
+
+```cpp
+triangleDepth = dot(triangleCentroid - cameraPosition, cameraForward)
+```
+
+4. depth가 큰 triangle을 먼저 그린다.
+   - camera forward 방향으로 더 멀리 있는 triangle이 먼저 그려지도록 했다.
+
+5. ImGui에 `Triangle Sorting` checkbox를 추가했다.
+   - 발표 중 sorting on/off 비교가 가능하다.
+   - 기본값은 on이다.
+   - `Opaque Base` preset에서는 off로 전환된다.
+
+### 구현 이유
+
+일반 alpha blending은 draw order에 의존한다.
+
+```text
+result = src * alpha + dst * (1 - alpha)
+```
+
+따라서 cloth triangle이 camera 기준으로 뒤쪽부터 앞쪽으로 그려지면 self-overlap artifact를 일부 줄일 수 있다.
+
+### 빌드 결과
+
+```text
+빌드 성공
+경고 0개
+오류 0개
+```
+
+### 실행 캡처
+
+```text
+docs/captures/step3_5_4_triangle_sorting_capture.png
+```
+
+### 관찰 결과
+
+확인된 개선:
+
+- UI에서 `Triangle Sorting` 항목이 정상적으로 표시된다.
+- 정렬이 켜진 상태에서도 FPS는 약 60 근처로 유지된다.
+- 기본 cloth 해상도는 `1280` triangles이므로 CPU sorting과 EBO update 비용이 현재 규모에서는 크지 않다.
+
+남은 한계:
+
+- triangle sorting은 완전한 order-independent transparency가 아니다.
+- cloth triangle이 실제로 서로 교차하면 단일 정렬 순서로 완벽히 해결할 수 없다.
+- light cone과 cloth 사이의 정확한 투과/감쇠는 여전히 shadow map 또는 translucent attenuation pass가 필요하다.
+
+판단:
+
+- 이번 단계의 sorting은 "발표용 비교 기능"과 "가벼운 artifact 완화" 목적에 적합하다.
+- 완전한 OIT나 deep transparency는 프로젝트 제한 조건에 맞춰 제외하는 것이 맞다.
+
+## Step 3.5 최종 Claude opus 리뷰와 반영
+
+### 리뷰 요청 내용
+
+Step 3.5에서 수행한 다음 항목을 Claude `opus`에 공유했다.
+
+- UI 우측 패널, preset, title 정리
+- floor scatter 추가
+- light cone shader falloff 및 additive pass 순서 변경
+- Claude gaussian radial tuning 실패와 그 원인 기록
+- cloth triangle sorting 구현
+- 빌드 성공 및 실행 캡처 파일 목록
+
+### Claude 판정
+
+Claude는 다음과 같이 판정했다.
+
+```text
+커밋/푸시 가능.
+빌드가 통과했고 런타임 캡처로 기능 검증이 되었으며,
+known limits도 문서화되어 있다.
+```
+
+### 지적된 항목
+
+중간 등급:
+
+1. `ClothRenderer` move constructor / move assignment에서 `sortedIndices_`를 이동하지 않음
+2. sorting 시 `sortedIndices_` capacity가 충분한 경우에도 매 프레임 reserve 호출
+3. sorting off 상태에서 `restoreTriangleOrder`가 매 프레임 원본 index를 다시 업로드
+
+낮은 등급:
+
+1. `Low Iteration`, `Strong Wind` preset이 일부 값을 명시하지 않아 이전 preset 상태가 남을 수 있음
+2. model matrix가 항등인데 normal matrix inverse를 매 프레임 계산함
+
+### 반영한 수정
+
+반영한 항목:
+
+- `sortedIndices_`를 move constructor와 move assignment에서 `std::move`하도록 수정
+- `usingSortedIndices_` 플래그를 추가해 원본 index 복원이 필요한 경우에만 EBO를 다시 업로드하도록 수정
+- `sortedIndices_` capacity가 부족한 경우에만 `reserve`하도록 수정
+- `Low Iteration`, `Strong Wind` preset에서 opacity, depth write, rim, spotlight, scatter, cone 값을 명시하도록 수정
+
+반영하지 않은 항목:
+
+- normal matrix inverse 최적화는 이번 단계에서 제외했다.
+- 현재 model matrix가 항등이라 비용이 작고, 향후 stage 또는 cloth model transform을 추가할 경우 현재 구조가 더 일반적이기 때문이다.
+
+### 최종 판단
+
+리뷰에서 나온 correctness 문제는 없었다. 효율성과 preset 일관성 문제는 반영했으므로 Step 3.5 구현은 커밋 가능한 상태로 본다.
+
+### 최종 빌드 중 발생한 실패와 해결
+
+리뷰 반영 후 첫 빌드에서 다음 오류가 발생했다.
+
+```text
+LINK : fatal error LNK1168:
+finalProject.exe을(를) 쓰기용으로 열 수 없습니다.
+```
+
+원인:
+
+- 이전 실행 캡처를 위해 열어 둔 `finalProject.exe` 프로세스가 아직 살아 있어 linker가 exe를 덮어쓸 수 없었다.
+
+해결:
+
+- Computer Use로 실행 창에 `Escape`를 보내 앱을 종료했다.
+- 같은 MSBuild 명령을 다시 실행했다.
+
+최종 결과:
+
+```text
+빌드 성공
+경고 0개
+오류 0개
+```
