@@ -6,11 +6,15 @@ in vec3 vColor;
 
 uniform vec3 uSpotPosition;
 uniform vec3 uSpotDirection;
+uniform vec3 uSpotTarget;
 uniform vec3 uSpotColor;
 uniform float uSpotIntensity;
 uniform float uSpotInnerCutoff;
 uniform float uSpotOuterCutoff;
 uniform float uSpotLightEnabled;
+uniform float uFloorScatterEnabled;
+uniform float uFloorScatterIntensity;
+uniform float uFloorScatterFalloff;
 
 out vec4 FragColor;
 
@@ -29,7 +33,18 @@ void main()
 
     vec3 ambient = vColor * 0.20;
     vec3 spot = uSpotColor * diffuse * cone * attenuation * uSpotIntensity * uSpotLightEnabled;
-    vec3 color = ambient + vColor * spot;
+    float floorDistance = length(vWorldPos.xz - uSpotTarget.xz);
+    float scatterFalloff = exp(-uFloorScatterFalloff * floorDistance * floorDistance);
+    float grazingBoost = smoothstep(0.10, 0.65, 1.0 - abs(normal.y));
+    float floorScatter = scatterFalloff
+        * cone
+        * attenuation
+        * (0.65 + grazingBoost)
+        * uFloorScatterIntensity
+        * uSpotLightEnabled
+        * uFloorScatterEnabled;
+
+    vec3 color = ambient + vColor * spot + uSpotColor * floorScatter;
 
     FragColor = vec4(color, 1.0);
 }

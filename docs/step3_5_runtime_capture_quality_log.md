@@ -226,3 +226,172 @@ docs/captures/step3_5_2_ui_preset_capture.png
 - floor glow/scattering은 아직 약하다.
 
 따라서 다음 단계는 조명 시각 품질 개선으로 진행한다.
+
+## Step 3.5.3 조명 시각 품질 개선 기록
+
+### 목표
+
+Step 3.5.2 캡처에서 아직 남아 있던 다음 문제를 줄이는 것이 목표였다.
+
+- fake volumetric light cone이 여전히 큰 반투명 면처럼 보인다.
+- 바닥에 닿은 빛이 충분히 퍼져 보이지 않는다.
+- cloth와 cone이 겹칠 때 cone이 지나치게 화면을 덮는 느낌이 있다.
+
+### 1차 구현
+
+`stage.frag`에 floor scatter 항을 추가했다.
+
+핵심 식:
+
+```glsl
+float floorDistance = length(vWorldPos.xz - uSpotTarget.xz);
+float scatterFalloff = exp(-uFloorScatterFalloff * floorDistance * floorDistance);
+```
+
+이 값에 spotlight cone factor, distance attenuation, user intensity를 곱해 stage floor 색에 더했다.
+
+`light_cone.frag`에는 다음 항을 추가했다.
+
+- cone height 기준 fade
+- floor 근처 fade
+- camera view direction 기반 fade
+- radial edge softness
+- 약한 dust noise
+
+또한 render order를 변경했다.
+
+기존:
+
+```text
+stage floor -> emissive strips -> light cone -> transparent cloth -> ImGui
+```
+
+변경:
+
+```text
+stage floor -> emissive strips -> transparent cloth -> light cone -> ImGui
+```
+
+이유:
+
+- light cone은 additive pass이므로 최종적으로 더해지는 조명 느낌을 주는 편이 더 자연스럽다.
+- cloth가 뒤에 덮으면서 cone을 어둡게 만드는 고정 순서 artifact를 줄인다.
+
+### 1차 구현 결과
+
+캡처 파일:
+
+```text
+docs/captures/step3_5_3_lighting_capture.png
+```
+
+관찰:
+
+- 바닥에 blue glow가 생겼다.
+- cone의 과도한 밝기가 줄었다.
+- UI는 계속 우측에 안정적으로 배치되었다.
+- 그러나 cone 표면 느낌은 아직 남아 있었다.
+
+### Claude opus 피드백
+
+1차 구현 후 Claude `opus`에 다음 내용을 공유했다.
+
+- baseline 문제
+- 변경한 구현 내용
+- 개선 후 관찰
+- capture path
+
+Claude는 다음 판단을 내렸다.
+
+- UI와 floor glow는 개선되었다.
+- cone은 여전히 surface처럼 보인다.
+- 한 번 더 tuning 후 commit하는 것이 좋다.
+
+Claude가 제안한 수정:
+
+```glsl
+float radialT = radialDistance / expectedRadius;
+float edgeSoftness = exp(-2.5 * radialT * radialT);
+```
+
+그리고 alpha 계산에서 기존의 최소 기여도 floor를 제거하라고 제안했다.
+
+### Claude 제안값 시험 결과
+
+변경한 기본값:
+
+```text
+Cone Alpha = 0.08
+Cone Intensity = 1.20
+```
+
+실패 캡처:
+
+```text
+docs/captures/step3_5_3_claude_tuning_too_faint.png
+```
+
+실제 관찰:
+
+- cone이 거의 사라졌다.
+- floor glow와 cloth는 보이지만, volumetric light cone on/off 비교가 발표에서 약해졌다.
+
+원인:
+
+- Claude의 radial gradient 제안은 cone 내부를 채우는 volume fragment가 있다는 전제에서는 타당하다.
+- 하지만 현재 구현은 실제 volume mesh가 아니라 cone의 side shell triangle만 렌더링한다.
+- shell 표면의 fragment는 대부분 `radialDistance ~= expectedRadius`에 가까우므로 `exp(-2.5 * radialT^2)`가 거의 `exp(-2.5)` 수준까지 떨어진다.
+- 그 결과 alpha가 너무 낮아졌다.
+
+판단:
+
+- Claude의 방향성은 맞았지만, 현재 geometry 표현 방식에는 그대로 적용하기 어렵다.
+- 이 결과는 예상과 다른 결과였으므로 실패 과정으로 기록한다.
+
+### 최종 보정
+
+shell cone mesh가 완전히 사라지지 않도록 edge softness에 최소 기여도를 남겼다.
+
+최종 식:
+
+```glsl
+float edgeSoftness = 0.25 + 0.75 * exp(-1.1 * radialT * radialT);
+```
+
+최종 기본값:
+
+```text
+Cone Alpha = 0.11
+Cone Intensity = 1.15
+Floor Scatter Amount = 0.32
+Floor Scatter Falloff = 1.15
+```
+
+최종 캡처:
+
+```text
+docs/captures/step3_5_3_lighting_final_capture.png
+```
+
+최종 관찰:
+
+- cone은 baseline보다 덜 밝고 덜 지배적이다.
+- Claude 제안값만 적용했을 때처럼 사라지지는 않는다.
+- floor scatter가 바닥에 닿은 빛의 존재감을 보강한다.
+- 이 구현은 진짜 volumetric fog가 아니라 shell mesh 기반 fake volumetric cone임을 발표에서 명확히 설명해야 한다.
+
+### 빌드 결과
+
+최종 보정 후 빌드 결과:
+
+```text
+빌드 성공
+경고 0개
+오류 0개
+```
+
+### 남은 한계
+
+- cone은 여전히 완전한 volume이 아니라 surface shell이다.
+- 더 자연스러운 volumetric look은 camera-facing slice mesh, billboard stack, ray marching, 또는 weighted blended OIT가 필요하다.
+- 이번 단계에서는 프로젝트 제한 조건에 맞춰 shader falloff와 alpha tuning으로 개선하는 선에서 마무리한다.

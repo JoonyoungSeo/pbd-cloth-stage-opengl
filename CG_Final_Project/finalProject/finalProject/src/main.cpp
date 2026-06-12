@@ -209,8 +209,11 @@ int main()
         bool spotlightEnabled = true;
         float spotlightIntensity = 4.2f;
         float emissionIntensity = 1.35f;
+        bool floorScatterEnabled = true;
+        float floorScatterIntensity = 0.32f;
+        float floorScatterFalloff = 1.15f;
         bool lightConeEnabled = true;
-        float lightConeAlpha = 0.16f;
+        float lightConeAlpha = 0.11f;
         float lightConeIntensity = 1.15f;
 
         auto applyConcertLook = [&]() {
@@ -226,8 +229,11 @@ int main()
             spotlightEnabled = true;
             spotlightIntensity = 4.2f;
             emissionIntensity = 1.35f;
+            floorScatterEnabled = true;
+            floorScatterIntensity = 0.32f;
+            floorScatterFalloff = 1.15f;
             lightConeEnabled = true;
-            lightConeAlpha = 0.16f;
+            lightConeAlpha = 0.11f;
             lightConeIntensity = 1.15f;
         };
 
@@ -237,6 +243,7 @@ int main()
             transparentCloth = true;
             depthWriteEnabled = false;
             rimLightEnabled = true;
+            floorScatterEnabled = true;
             lightConeEnabled = true;
         };
 
@@ -256,6 +263,7 @@ int main()
             opacity = 1.0f;
             depthWriteEnabled = true;
             rimLightEnabled = false;
+            floorScatterEnabled = false;
             lightConeEnabled = false;
         };
 
@@ -324,6 +332,9 @@ int main()
             ImGui::Checkbox("Spotlight", &spotlightEnabled);
             ImGui::SliderFloat("Spot Intensity", &spotlightIntensity, 0.0f, 10.0f, "%.2f");
             ImGui::SliderFloat("Line Emission", &emissionIntensity, 0.0f, 3.0f, "%.2f");
+            ImGui::Checkbox("Floor Scatter", &floorScatterEnabled);
+            ImGui::SliderFloat("Scatter Amount", &floorScatterIntensity, 0.0f, 1.2f, "%.2f");
+            ImGui::SliderFloat("Scatter Falloff", &floorScatterFalloff, 0.2f, 4.0f, "%.2f");
             ImGui::Checkbox("Light Cone", &lightConeEnabled);
             ImGui::SliderFloat("Cone Alpha", &lightConeAlpha, 0.0f, 0.45f, "%.2f");
             ImGui::SliderFloat("Cone Intensity", &lightConeIntensity, 0.0f, 3.0f, "%.2f");
@@ -362,6 +373,7 @@ int main()
             const glm::vec3 spotPosition(-1.8f, 3.2f, 2.8f);
             const glm::vec3 spotTarget(0.0f, -0.65f, -0.8f);
             const glm::vec3 spotDirection = glm::normalize(spotTarget - spotPosition);
+            const glm::vec3 coneBaseCenter(0.0f, -1.02f, -0.8f);
 
             stageShader.use();
             stageShader.setMat4("uModel", model);
@@ -370,11 +382,15 @@ int main()
             stageShader.setMat4("uProjection", projection);
             stageShader.setVec3("uSpotPosition", spotPosition);
             stageShader.setVec3("uSpotDirection", spotDirection);
+            stageShader.setVec3("uSpotTarget", spotTarget);
             stageShader.setVec3("uSpotColor", glm::vec3(0.72f, 0.86f, 1.0f));
             stageShader.setFloat("uSpotIntensity", spotlightIntensity);
             stageShader.setFloat("uSpotInnerCutoff", std::cos(glm::radians(18.0f)));
             stageShader.setFloat("uSpotOuterCutoff", std::cos(glm::radians(32.0f)));
             stageShader.setFloat("uSpotLightEnabled", spotlightEnabled ? 1.0f : 0.0f);
+            stageShader.setFloat("uFloorScatterEnabled", floorScatterEnabled ? 1.0f : 0.0f);
+            stageShader.setFloat("uFloorScatterIntensity", floorScatterIntensity);
+            stageShader.setFloat("uFloorScatterFalloff", floorScatterFalloff);
             stageRenderer.drawFloor();
 
             emissiveShader.use();
@@ -383,22 +399,6 @@ int main()
             emissiveShader.setMat4("uProjection", projection);
             emissiveShader.setFloat("uEmissionIntensity", emissionIntensity);
             stageRenderer.drawLightStrips();
-
-            if (lightConeEnabled) {
-                lightConeShader.use();
-                lightConeShader.setMat4("uModel", model);
-                lightConeShader.setMat4("uView", view);
-                lightConeShader.setMat4("uProjection", projection);
-                lightConeShader.setFloat("uConeAlpha", lightConeAlpha);
-                lightConeShader.setFloat("uConeIntensity", lightConeIntensity);
-
-                glEnable(GL_BLEND);
-                glBlendFunc(GL_SRC_ALPHA, GL_ONE);
-                glDepthMask(GL_FALSE);
-                stageRenderer.drawLightCone();
-                glDepthMask(GL_TRUE);
-                glDisable(GL_BLEND);
-            }
 
             clothShader.use();
             clothShader.setMat4("uModel", model);
@@ -424,6 +424,26 @@ int main()
             clothRenderer.draw();
             glDepthMask(GL_TRUE);
             glDisable(GL_BLEND);
+
+            if (lightConeEnabled) {
+                lightConeShader.use();
+                lightConeShader.setMat4("uModel", model);
+                lightConeShader.setMat4("uView", view);
+                lightConeShader.setMat4("uProjection", projection);
+                lightConeShader.setVec3("uViewPos", gCamera.position());
+                lightConeShader.setVec3("uConeApex", spotPosition);
+                lightConeShader.setVec3("uConeBaseCenter", coneBaseCenter);
+                lightConeShader.setFloat("uConeRadius", 1.55f);
+                lightConeShader.setFloat("uConeAlpha", lightConeAlpha);
+                lightConeShader.setFloat("uConeIntensity", lightConeIntensity);
+
+                glEnable(GL_BLEND);
+                glBlendFunc(GL_SRC_ALPHA, GL_ONE);
+                glDepthMask(GL_FALSE);
+                stageRenderer.drawLightCone();
+                glDepthMask(GL_TRUE);
+                glDisable(GL_BLEND);
+            }
 
             ImGui::Render();
             ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
