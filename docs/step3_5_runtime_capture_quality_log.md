@@ -148,3 +148,81 @@ Claude 리뷰와 기준 캡처를 바탕으로 다음 순서로 작업한다.
 - 개선 후 화면이 더 나빠지는 경우
 - UI는 좋아졌지만 발표용 비교성이 떨어지는 경우
 
+## Step 3.5.2 구현 기록
+
+### 변경한 항목
+
+`main.cpp`에 다음 변경을 적용했다.
+
+1. window title을 상수화했다.
+   - 기존: `PBD Cloth Stage - Step 3.3`
+   - 변경: `PBD Cloth Stage - Transparent Cloth and Lighting`
+
+2. ImGui control panel을 우측 상단에 고정했다.
+   - `ImGui::GetMainViewport()` 기준으로 위치를 계산했다.
+   - panel width를 `380`으로 늘렸다.
+   - `ImGuiWindowFlags_NoSavedSettings`를 사용해 이전 위치 저장값 때문에 패널이 다시 중앙으로 돌아오는 일을 피했다.
+
+3. ImGui slider 폭을 조정했다.
+   - `ImGui::PushItemWidth(205.0f)`를 사용했다.
+   - baseline capture에서 잘리던 긴 라벨이 더 잘 보이도록 했다.
+
+4. 발표용 preset button을 추가했다.
+   - `Concert Look`
+   - `Opaque Base`
+   - `Low Iteration`
+   - `Strong Wind`
+
+### 빌드 결과
+
+```text
+빌드 성공
+경고 0개
+오류 0개
+```
+
+### 실행 실패 과정
+
+처음에는 Computer Use API의 `sky.launch_app`에 exe 절대 경로를 전달해 실행을 시도했다.
+
+```text
+C:\Sjy_Folder\ComputerGraphics\Final_project\CG_Final_Project\finalProject\finalProject\x64\Debug\finalProject.exe
+```
+
+결과:
+
+- launch 요청 후에도 `finalProject` window가 탐색되지 않았다.
+- `finalProject window was not found after launch` 오류가 발생했다.
+
+원인 추정:
+
+- 현재 앱은 shader 파일을 상대 경로로 찾는다.
+- Computer Use의 직접 exe launch는 원하는 working directory를 지정하지 못해 앱이 즉시 종료되었을 가능성이 있다.
+
+해결:
+
+- 작업 디렉터리를 `x64/Debug`로 지정해 앱을 실행했다.
+- 이후 Computer Use로 window를 다시 탐색하고 캡처했다.
+
+### 개선 후 캡처
+
+```text
+docs/captures/step3_5_2_ui_preset_capture.png
+```
+
+### 캡처 관찰
+
+개선된 점:
+
+- window title에서 `Step 3.3`이 제거되었다.
+- control panel이 우측에 고정되어 cloth와 light cone 중앙 관찰을 덜 방해한다.
+- preset button이 상단에 추가되어 발표 중 비교 실험을 빠르게 전환할 수 있다.
+- baseline보다 라벨 잘림이 줄었다.
+
+아직 남은 문제:
+
+- light cone은 여전히 큰 반투명 평면처럼 보인다.
+- cloth와 cone overlap은 여전히 자연스럽지 않다.
+- floor glow/scattering은 아직 약하다.
+
+따라서 다음 단계는 조명 시각 품질 개선으로 진행한다.

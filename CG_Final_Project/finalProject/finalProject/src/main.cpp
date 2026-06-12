@@ -26,6 +26,7 @@ namespace {
 constexpr int kInitialWidth = 1280;
 constexpr int kInitialHeight = 720;
 constexpr float kMaxSimulationStep = 1.0f / 30.0f;
+constexpr const char* kWindowTitle = "PBD Cloth Stage - Transparent Cloth and Lighting";
 
 Camera gCamera(glm::vec3(0.0f, 0.45f, 5.5f));
 float gLastX = kInitialWidth * 0.5f;
@@ -136,7 +137,7 @@ int main()
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 
-    GLFWwindow* window = glfwCreateWindow(kInitialWidth, kInitialHeight, "PBD Cloth Stage - Step 3.3", nullptr, nullptr);
+    GLFWwindow* window = glfwCreateWindow(kInitialWidth, kInitialHeight, kWindowTitle, nullptr, nullptr);
     if (window == nullptr) {
         std::cerr << "Failed to create GLFW window.\n";
         glfwTerminate();
@@ -212,6 +213,52 @@ int main()
         float lightConeAlpha = 0.16f;
         float lightConeIntensity = 1.15f;
 
+        auto applyConcertLook = [&]() {
+            solverIterations = 12;
+            damping = 0.990f;
+            windStrength = 2.4f;
+            transparentCloth = true;
+            opacity = 0.48f;
+            depthWriteEnabled = false;
+            rimLightEnabled = true;
+            rimPower = 2.2f;
+            rimIntensity = 0.85f;
+            spotlightEnabled = true;
+            spotlightIntensity = 4.2f;
+            emissionIntensity = 1.35f;
+            lightConeEnabled = true;
+            lightConeAlpha = 0.16f;
+            lightConeIntensity = 1.15f;
+        };
+
+        auto applyLowIteration = [&]() {
+            solverIterations = 1;
+            windStrength = 2.4f;
+            transparentCloth = true;
+            depthWriteEnabled = false;
+            rimLightEnabled = true;
+            lightConeEnabled = true;
+        };
+
+        auto applyStrongWind = [&]() {
+            solverIterations = 12;
+            damping = 0.988f;
+            windStrength = 5.5f;
+            transparentCloth = true;
+            rimLightEnabled = true;
+            lightConeEnabled = true;
+        };
+
+        auto applyOpaqueBaseline = [&]() {
+            solverIterations = 12;
+            windStrength = 2.4f;
+            transparentCloth = false;
+            opacity = 1.0f;
+            depthWriteEnabled = true;
+            rimLightEnabled = false;
+            lightConeEnabled = false;
+        };
+
         while (!glfwWindowShouldClose(window)) {
             const float currentFrame = static_cast<float>(glfwGetTime());
             gDeltaTime = currentFrame - gLastFrame;
@@ -231,7 +278,31 @@ int main()
             ImGui_ImplGlfw_NewFrame();
             ImGui::NewFrame();
 
-            ImGui::Begin("PBD Cloth Controls");
+            const ImGuiViewport* viewport = ImGui::GetMainViewport();
+            const float panelWidth = 380.0f;
+            ImGui::SetNextWindowPos(
+                ImVec2(viewport->WorkPos.x + viewport->WorkSize.x - panelWidth - 16.0f, viewport->WorkPos.y + 16.0f),
+                ImGuiCond_Always);
+            ImGui::SetNextWindowSize(ImVec2(panelWidth, 0.0f), ImGuiCond_Always);
+
+            ImGui::Begin("PBD Cloth Controls", nullptr, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings);
+            ImGui::PushItemWidth(205.0f);
+            ImGui::Text("Presets");
+            if (ImGui::Button("Concert Look", ImVec2(170.0f, 0.0f))) {
+                applyConcertLook();
+            }
+            ImGui::SameLine();
+            if (ImGui::Button("Opaque Base", ImVec2(170.0f, 0.0f))) {
+                applyOpaqueBaseline();
+            }
+            if (ImGui::Button("Low Iteration", ImVec2(170.0f, 0.0f))) {
+                applyLowIteration();
+            }
+            ImGui::SameLine();
+            if (ImGui::Button("Strong Wind", ImVec2(170.0f, 0.0f))) {
+                applyStrongWind();
+            }
+            ImGui::Separator();
             ImGui::Text("Simulation");
             ImGui::SliderInt("Solver Iterations", &solverIterations, 1, 32);
             ImGui::SliderFloat("Damping", &damping, 0.950f, 0.999f, "%.3f");
@@ -260,7 +331,8 @@ int main()
             ImGui::Text("Particles: %zu", cloth.particles().size());
             ImGui::Text("Triangles: %zu", cloth.indices().size() / 3);
             ImGui::Text("FPS: %.1f", ImGui::GetIO().Framerate);
-            ImGui::Text("Hold right mouse button to rotate camera");
+            ImGui::TextWrapped("Hold right mouse button to rotate camera");
+            ImGui::PopItemWidth();
             ImGui::End();
 
             cloth.setSolverIterations(solverIterations);
