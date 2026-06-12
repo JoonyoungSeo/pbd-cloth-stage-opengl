@@ -4,6 +4,8 @@
 #include <cmath>
 #include <utility>
 
+#include <glm/geometric.hpp>
+
 namespace {
 void addStrip(
     std::vector<StageVertex>& vertices,
@@ -81,7 +83,7 @@ StageRenderer& StageRenderer::operator=(StageRenderer&& other) noexcept
 void StageRenderer::buildFloor()
 {
     const glm::vec3 normal(0.0f, 1.0f, 0.0f);
-    const glm::vec3 color(0.025f, 0.028f, 0.036f);
+    const glm::vec3 color(0.130f, 0.145f, 0.165f);
     const float y = -1.085f;
 
     const std::vector<StageVertex> vertices = {
@@ -112,26 +114,40 @@ void StageRenderer::buildLightCone()
 {
     std::vector<StageVertex> vertices;
     std::vector<uint32_t> indices;
-    constexpr int segments = 40;
+    constexpr int segments = 48;
+    constexpr int slices = 64;
     constexpr float twoPi = 6.28318530718f;
 
     const glm::vec3 apex(-1.8f, 3.2f, 2.8f);
     const glm::vec3 baseCenter(0.0f, -1.02f, -0.8f);
-    const glm::vec3 normal(0.0f, 1.0f, 0.0f);
-    const glm::vec3 color(0.55f, 0.78f, 1.0f);
+    const glm::vec3 axis = glm::normalize(baseCenter - apex);
+    const glm::vec3 reference = std::abs(axis.y) < 0.92f
+        ? glm::vec3(0.0f, 1.0f, 0.0f)
+        : glm::vec3(1.0f, 0.0f, 0.0f);
+    const glm::vec3 right = glm::normalize(glm::cross(axis, reference));
+    const glm::vec3 up = glm::normalize(glm::cross(right, axis));
+    const glm::vec3 color(0.48f, 0.72f, 1.0f);
     const float radius = 1.55f;
 
-    vertices.push_back({apex, normal, color});
-    for (int i = 0; i < segments; ++i) {
-        const float angle = (static_cast<float>(i) / static_cast<float>(segments)) * twoPi;
-        const glm::vec3 offset(std::cos(angle) * radius, 0.0f, std::sin(angle) * radius);
-        vertices.push_back({baseCenter + offset, normal, color});
-    }
+    for (int slice = 0; slice < slices; ++slice) {
+        const float t = (static_cast<float>(slice) + 1.0f) / static_cast<float>(slices);
+        const glm::vec3 center = apex + (baseCenter - apex) * t;
+        const float sliceRadius = radius * t;
+        const uint32_t centerIndex = static_cast<uint32_t>(vertices.size());
 
-    for (int i = 0; i < segments; ++i) {
-        const uint32_t current = static_cast<uint32_t>(i + 1);
-        const uint32_t next = static_cast<uint32_t>(((i + 1) % segments) + 1);
-        indices.insert(indices.end(), {0u, current, next});
+        vertices.push_back({center, -axis, color});
+        for (int i = 0; i < segments; ++i) {
+            const float angle = (static_cast<float>(i) / static_cast<float>(segments)) * twoPi;
+            const glm::vec3 offset =
+                (std::cos(angle) * right + std::sin(angle) * up) * sliceRadius;
+            vertices.push_back({center + offset, -axis, color});
+        }
+
+        for (int i = 0; i < segments; ++i) {
+            const uint32_t current = centerIndex + static_cast<uint32_t>(i + 1);
+            const uint32_t next = centerIndex + static_cast<uint32_t>(((i + 1) % segments) + 1);
+            indices.insert(indices.end(), {centerIndex, current, next});
+        }
     }
 
     uploadMesh(coneVao_, coneVbo_, coneEbo_, coneIndexCount_, vertices, indices);

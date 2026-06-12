@@ -75,10 +75,12 @@ private:
     float elapsedTime_ = 0.0f;
     bool floorCollisionEnabled_ = true;
     bool sphereCollisionEnabled_ = true;
-    float floorHeight_ = -1.05f;
+    float floorHeight_ = -1.09f;
     glm::vec3 sphereCenter_ = glm::vec3(0.0f, -0.35f, -1.35f);
     float sphereRadius_ = 0.55f;
     float collisionOffset_ = 0.015f;
+    float floorFriction_ = 0.42f;
+    float floorRestitution_ = 0.08f;
 
     std::vector<Particle> particles_;
     std::vector<DistanceConstraint> structuralConstraints_;

@@ -31,6 +31,12 @@ void Camera::processKeyboard(CameraMovement direction, float deltaTime)
     if (direction == CameraMovement::Right) {
         position_ += right_ * velocity;
     }
+    if (direction == CameraMovement::Up) {
+        position_ += worldUp_ * velocity;
+    }
+    if (direction == CameraMovement::Down) {
+        position_ -= worldUp_ * velocity;
+    }
 }
 
 void Camera::processMouseMovement(float xOffset, float yOffset, bool constrainPitch)

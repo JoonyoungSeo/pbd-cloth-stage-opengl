@@ -38,7 +38,6 @@ void Cloth::step(float dt)
     applyForces(dt);
     predictPositions(dt);
     solveConstraints();
-    solveCollisions();
     updateVelocities(dt);
     syncVerticesFromParticles();
     recalculateNormals();
@@ -246,6 +245,7 @@ void Cloth::solveConstraints()
         solveConstraintGroup(structuralConstraints_, structuralStiffness_);
         solveConstraintGroup(shearConstraints_, shearStiffness_);
         solveConstraintGroup(bendingConstraints_, bendingStiffness_);
+        solveCollisions();
     }
 }
 
@@ -302,7 +302,17 @@ void Cloth::solveFloorCollision(Particle& particle) const
 {
     const float minimumHeight = floorHeight_ + collisionOffset_;
     if (particle.position.y < minimumHeight) {
+        const float penetration = minimumHeight - particle.position.y;
+        const glm::vec3 tangentDisplacement(
+            particle.position.x - particle.previousPosition.x,
+            0.0f,
+            particle.position.z - particle.previousPosition.z);
+        const float tangentRetain = std::clamp(1.0f - floorFriction_, 0.0f, 1.0f);
+
         particle.position.y = minimumHeight;
+        particle.previousPosition.y = minimumHeight - penetration * floorRestitution_;
+        particle.previousPosition.x = particle.position.x - tangentDisplacement.x * tangentRetain;
+        particle.previousPosition.z = particle.position.z - tangentDisplacement.z * tangentRetain;
     }
 }
 

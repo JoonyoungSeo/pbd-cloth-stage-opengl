@@ -104,6 +104,12 @@ void processInput(GLFWwindow* window)
     if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS) {
         gCamera.processKeyboard(CameraMovement::Right, gDeltaTime);
     }
+    if (glfwGetKey(window, GLFW_KEY_E) == GLFW_PRESS) {
+        gCamera.processKeyboard(CameraMovement::Up, gDeltaTime);
+    }
+    if (glfwGetKey(window, GLFW_KEY_Q) == GLFW_PRESS) {
+        gCamera.processKeyboard(CameraMovement::Down, gDeltaTime);
+    }
 }
 
 std::filesystem::path findShaderPath(const std::string& fileName)
@@ -209,13 +215,14 @@ int main()
         float rimIntensity = 0.85f;
         bool spotlightEnabled = true;
         float spotlightIntensity = 4.2f;
+        float spotlightEdgePower = 1.65f;
         float emissionIntensity = 1.35f;
         bool floorScatterEnabled = true;
         float floorScatterIntensity = 0.32f;
         float floorScatterFalloff = 1.15f;
         bool lightConeEnabled = true;
-        float lightConeAlpha = 0.11f;
-        float lightConeIntensity = 1.15f;
+        float lightConeAlpha = 0.014f;
+        float lightConeIntensity = 1.45f;
 
         auto applyConcertLook = [&]() {
             solverIterations = 12;
@@ -230,13 +237,14 @@ int main()
             rimIntensity = 0.85f;
             spotlightEnabled = true;
             spotlightIntensity = 4.2f;
+            spotlightEdgePower = 1.65f;
             emissionIntensity = 1.35f;
             floorScatterEnabled = true;
             floorScatterIntensity = 0.32f;
             floorScatterFalloff = 1.15f;
             lightConeEnabled = true;
-            lightConeAlpha = 0.11f;
-            lightConeIntensity = 1.15f;
+            lightConeAlpha = 0.014f;
+            lightConeIntensity = 1.45f;
         };
 
         auto applyLowIteration = [&]() {
@@ -252,13 +260,14 @@ int main()
             rimIntensity = 0.85f;
             spotlightEnabled = true;
             spotlightIntensity = 4.2f;
+            spotlightEdgePower = 1.65f;
             emissionIntensity = 1.35f;
             floorScatterEnabled = true;
             floorScatterIntensity = 0.32f;
             floorScatterFalloff = 1.15f;
             lightConeEnabled = true;
-            lightConeAlpha = 0.11f;
-            lightConeIntensity = 1.15f;
+            lightConeAlpha = 0.014f;
+            lightConeIntensity = 1.45f;
         };
 
         auto applyStrongWind = [&]() {
@@ -274,13 +283,14 @@ int main()
             rimIntensity = 0.85f;
             spotlightEnabled = true;
             spotlightIntensity = 4.2f;
+            spotlightEdgePower = 1.65f;
             emissionIntensity = 1.35f;
             floorScatterEnabled = true;
             floorScatterIntensity = 0.32f;
             floorScatterFalloff = 1.15f;
             lightConeEnabled = true;
-            lightConeAlpha = 0.11f;
-            lightConeIntensity = 1.15f;
+            lightConeAlpha = 0.014f;
+            lightConeIntensity = 1.45f;
         };
 
         auto applyOpaqueBaseline = [&]() {
@@ -291,6 +301,7 @@ int main()
             depthWriteEnabled = true;
             triangleSortingEnabled = false;
             rimLightEnabled = false;
+            spotlightEdgePower = 1.65f;
             floorScatterEnabled = false;
             lightConeEnabled = false;
         };
@@ -360,6 +371,7 @@ int main()
             ImGui::Text("Stage");
             ImGui::Checkbox("Spotlight", &spotlightEnabled);
             ImGui::SliderFloat("Spot Intensity", &spotlightIntensity, 0.0f, 10.0f, "%.2f");
+            ImGui::SliderFloat("Spot Edge Power", &spotlightEdgePower, 0.60f, 3.00f, "%.2f");
             ImGui::SliderFloat("Line Emission", &emissionIntensity, 0.0f, 3.0f, "%.2f");
             ImGui::Checkbox("Floor Scatter", &floorScatterEnabled);
             ImGui::SliderFloat("Scatter Amount", &floorScatterIntensity, 0.0f, 1.2f, "%.2f");
@@ -371,7 +383,7 @@ int main()
             ImGui::Text("Particles: %zu", cloth.particles().size());
             ImGui::Text("Triangles: %zu", cloth.indices().size() / 3);
             ImGui::Text("FPS: %.1f", ImGui::GetIO().Framerate);
-            ImGui::TextWrapped("Hold right mouse button to rotate camera");
+            ImGui::TextWrapped("WASD move, Q/E vertical, hold right mouse button to rotate camera");
             ImGui::PopItemWidth();
             ImGui::End();
 
@@ -419,8 +431,9 @@ int main()
             stageShader.setVec3("uSpotTarget", spotTarget);
             stageShader.setVec3("uSpotColor", glm::vec3(0.72f, 0.86f, 1.0f));
             stageShader.setFloat("uSpotIntensity", spotlightIntensity);
-            stageShader.setFloat("uSpotInnerCutoff", std::cos(glm::radians(18.0f)));
-            stageShader.setFloat("uSpotOuterCutoff", std::cos(glm::radians(32.0f)));
+            stageShader.setFloat("uSpotInnerCutoff", std::cos(glm::radians(14.0f)));
+            stageShader.setFloat("uSpotOuterCutoff", std::cos(glm::radians(58.0f)));
+            stageShader.setFloat("uSpotEdgePower", spotlightEdgePower);
             stageShader.setFloat("uSpotLightEnabled", spotlightEnabled ? 1.0f : 0.0f);
             stageShader.setFloat("uFloorScatterEnabled", floorScatterEnabled ? 1.0f : 0.0f);
             stageShader.setFloat("uFloorScatterIntensity", floorScatterIntensity);

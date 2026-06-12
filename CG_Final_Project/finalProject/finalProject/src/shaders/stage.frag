@@ -11,6 +11,7 @@ uniform vec3 uSpotColor;
 uniform float uSpotIntensity;
 uniform float uSpotInnerCutoff;
 uniform float uSpotOuterCutoff;
+uniform float uSpotEdgePower;
 uniform float uSpotLightEnabled;
 uniform float uFloorScatterEnabled;
 uniform float uFloorScatterIntensity;
@@ -27,11 +28,12 @@ void main()
 
     vec3 coneDir = normalize(uSpotDirection);
     float theta = dot(normalize(vWorldPos - uSpotPosition), coneDir);
-    float cone = smoothstep(uSpotOuterCutoff, uSpotInnerCutoff, theta);
+    float rawCone = smoothstep(uSpotOuterCutoff, uSpotInnerCutoff, theta);
+    float cone = pow(clamp(rawCone, 0.0, 1.0), max(uSpotEdgePower, 0.05));
     float diffuse = max(dot(normal, lightDir), 0.0);
     float attenuation = 1.0 / (1.0 + 0.10 * distanceToLight + 0.035 * distanceToLight * distanceToLight);
 
-    vec3 ambient = vColor * 0.20;
+    vec3 ambient = vColor * 0.40;
     vec3 spot = uSpotColor * diffuse * cone * attenuation * uSpotIntensity * uSpotLightEnabled;
     float floorDistance = length(vWorldPos.xz - uSpotTarget.xz);
     float scatterFalloff = exp(-uFloorScatterFalloff * floorDistance * floorDistance);
