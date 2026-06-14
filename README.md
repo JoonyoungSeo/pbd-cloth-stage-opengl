@@ -146,7 +146,6 @@ CG_Final_Project/finalProject/finalProject/src/
 - [무대 조명 보고서](docs/step3_2_stage_lighting_report.md)
 - [Fake volumetric light cone 보고서](docs/step3_3_fake_volumetric_cone_report.md)
 - [최종 발표 비교 실험 체크리스트](docs/final_presentation_experiment_checklist.md)
-- [추가 제안 사항](docs/future_improvement_suggestions.md)
 
 ## 검증 기록
 
